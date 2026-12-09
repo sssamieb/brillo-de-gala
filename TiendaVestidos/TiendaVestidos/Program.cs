@@ -27,6 +27,7 @@ builder.Services.AddScoped<EmpleadoRepositorio>();
 builder.Services.AddScoped<CatalogoRepositorio>();
 builder.Services.AddScoped<VestidoRepositorio>();
 builder.Services.AddSingleton<TiendaVestidos.Services.FotosVestido>();
+builder.Services.AddSingleton<TiendaVestidos.Services.FotosInicio>();
 builder.Services.AddScoped<AlquilerRepositorio>();
 builder.Services.AddScoped<PagoRepositorio>();
 builder.Services.AddScoped<DevolucionRepositorio>();
@@ -111,6 +112,18 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Fotos que se suben con la app en marcha (vestidos e inicio de sesión): MapStaticAssets solo conoce los archivos
+// que existían al compilar, así que estas dos carpetas se sirven aparte y sin pedir sesión (se ven en el login).
+foreach (var carpeta in new[] { "vestidos", "inicio" })
+{
+    var ruta = Path.Combine(app.Environment.WebRootPath, "img", carpeta);
+    Directory.CreateDirectory(ruta);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(ruta),
+        RequestPath = "/img/" + carpeta,
+    });
+}
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

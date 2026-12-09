@@ -1232,3 +1232,22 @@ p, .sub { text-wrap: pretty; }
 .foto-acciones input[type=file]:focus-visible + .form-text, .foto-vestido:focus-within label.btn { outline: 2px solid var(--oro-medio); outline-offset: 2px; }
 @media (max-width: 575.98px) { .foto-vista { width: 6.5rem; } .foto-caja { gap: .9rem; } }
 @media (prefers-reduced-motion: reduce) { .vestido-tarjeta .muestra .foto { transition: none; } }
+
+/* ===== Fotos del inicio de sesión (Ajustes) ===== */
+.ajuste-miniaturas { flex-wrap: nowrap; }
+.ajuste-miniaturas img { width: 2.4rem; height: 2.4rem; object-fit: cover; object-position: center 30%; border-radius: .4rem; border: 1px solid var(--linea); }
+@media (max-width: 575.98px) { .ajuste-miniaturas { display: none; } }
+.franja-vista { margin-bottom: 1.5rem; max-width: 60rem; }
+.franja-vista-titulo { font-size: .86rem; font-weight: 700; color: var(--gris); margin: 0 0 .45rem; }
+.franja-vista-fotos { display: grid; grid-template-columns: repeat(4, 1fr); height: 9rem; border-radius: .8rem; overflow: hidden; border: 1px solid var(--linea); }
+.franja-vista-fotos img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+.fotos-inicio { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; max-width: 60rem; }
+.foto-inicio { display: flex; flex-direction: column; padding: 1rem; }
+.foto-inicio form[data-foto] { display: flex; flex-direction: column; gap: .75rem; }
+.foto-inicio-cabeza { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.foto-inicio-cabeza h2 { font-family: inherit; font-size: 1rem; font-weight: 700; margin: 0; }
+.foto-vista.foto-vista-ancha { width: 100%; aspect-ratio: 1; background: var(--fondo); }
+.foto-vista-ancha img { object-position: center 30%; }
+.foto-inicio .foto-acciones { max-width: none; }
+.foto-inicio [data-foto-guardar][hidden] { display: none; }
+@media (max-width: 575.98px) { .franja-vista-fotos { grid-template-columns: repeat(2, 1fr); height: 8rem; } .franja-vista-fotos img:nth-child(n+3) { display: none; } }

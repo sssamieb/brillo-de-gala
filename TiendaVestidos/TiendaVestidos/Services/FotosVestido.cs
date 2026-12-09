@@ -27,14 +27,8 @@ public sealed class FotosVestido(IWebHostEnvironment env)
     // Guarda la foto; devuelve un mensaje de error para la persona o null si salió bien.
     public async Task<string?> GuardarAsync(int id, IFormFile foto)
     {
-        if (foto.Length == 0) return "La foto está vacía. Elija otra.";
-        if (foto.Length > TamanoMaximo) return "La foto es muy pesada (más de 6 MB). Elija otra o sáquela con menos calidad.";
-
-        var cabecera = new byte[12];
-        await using (var leer = foto.OpenReadStream())
-            _ = await leer.ReadAtLeastAsync(cabecera, cabecera.Length, throwOnEndOfStream: false);
-        var extension = TipoReal(cabecera);
-        if (extension is null) return "Ese archivo no es una foto. Use una foto JPG, PNG o WEBP.";
+        var (extension, error) = await RevisarAsync(foto);
+        if (error is not null) return error;
 
         Directory.CreateDirectory(Carpeta);
         Quitar(id);
@@ -42,6 +36,18 @@ public sealed class FotosVestido(IWebHostEnvironment env)
         await using var salida = File.Create(destino);
         await foto.CopyToAsync(salida);
         return null;
+    }
+
+    // Revisa tamaño y contenido de una foto subida. La usan también las fotos del inicio de sesión.
+    public static async Task<(string? Extension, string? Error)> RevisarAsync(IFormFile foto)
+    {
+        if (foto.Length == 0) return (null, "La foto está vacía. Elija otra.");
+        if (foto.Length > TamanoMaximo) return (null, "La foto es muy pesada (más de 6 MB). Elija otra o sáquela con menos calidad.");
+        var cabecera = new byte[12];
+        await using (var leer = foto.OpenReadStream())
+            _ = await leer.ReadAtLeastAsync(cabecera, cabecera.Length, throwOnEndOfStream: false);
+        var extension = TipoReal(cabecera);
+        return extension is null ? (null, "Ese archivo no es una foto. Use una foto JPG, PNG o WEBP.") : (extension, null);
     }
 
     public void Quitar(int id)

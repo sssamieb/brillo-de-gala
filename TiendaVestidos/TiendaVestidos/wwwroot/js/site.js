@@ -145,8 +145,7 @@
 
     // Foto del vestido: vista previa al elegirla y, antes de subirla, se achica a 1400 px como máximo
     // (una foto del celular pasa de 4-8 MB a unos 300 KB). Si algo falla, se sube la original.
-    var cajaFoto = document.querySelector("[data-foto]");
-    if (cajaFoto) {
+    document.querySelectorAll("[data-foto]").forEach(function (cajaFoto) {
         var archivoFoto = cajaFoto.querySelector("[data-foto-archivo]");
         var vista = cajaFoto.querySelector("[data-foto-vista]");
         var sinFoto = cajaFoto.querySelector("[data-foto-sin]");
@@ -173,6 +172,8 @@
             if (quitar) quitar.checked = false;
             var url = URL.createObjectURL(f);
             mostrar(url);
+            var guardar = cajaFoto.querySelector("[data-foto-guardar]");
+            if (guardar) guardar.hidden = false;
             textoBoton.textContent = "Cambiar foto";
             var img = new Image();
             img.onload = function () {
@@ -191,7 +192,7 @@
             };
             img.src = url;
         });
-    }
+    });
 
     // Evitar el doble clic: al enviar un formulario que guarda algo, el botón se desactiva y dice «Un momento…».
     // (Si un confirm() o la validación cancelan el envío, el evento llega ya cancelado y no se toca nada.)

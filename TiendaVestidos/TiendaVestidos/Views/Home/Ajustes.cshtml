@@ -68,6 +68,21 @@
         </a>
     </section>
 
+    <section class="ajustes-grupo" aria-labelledby="gTienda">
+        <h2 id="gTienda">Cómo se ve la tienda</h2>
+        <a class="ajuste-fila" asp-controller="Home" asp-action="FotosInicio">
+            <span class="ajuste-ico">@Html.Ico("store")</span>
+            <span class="ajuste-texto">
+                <strong>Fotos del inicio de sesión</strong>
+                <span>Las 4 fotos de vestidos que se ven arriba al entrar al sistema.</span>
+            </span>
+            <span class="ajuste-muestras ajuste-miniaturas" aria-hidden="true">
+                @for (var n = 1; n <= TiendaVestidos.Services.FotosInicio.Cantidad; n++) { <img src="@FotosInicio.Url(n)" alt="" loading="lazy" /> }
+            </span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+    </section>
+
     <section class="ajustes-grupo" aria-labelledby="gCuenta">
         <h2 id="gCuenta">Mi cuenta</h2>
         <a class="ajuste-fila" asp-controller="Perfil" asp-action="Index">

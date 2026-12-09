@@ -79,6 +79,7 @@ La contraseña de todas las cuentas de demostración es `Demo2026`. **Es solo pa
 - **Superusuario** `superadmin`: un administrador protegido. PostgreSQL (disparadores en `bd/03_usuarios.sql`) impide borrarlo, bloquearlo, quitarle el rol o dar de baja a su empleado; su contraseña solo la cambia él mismo.
 - **¿Olvidó su contraseña?** (en el inicio de sesión): la persona escribe su usuario, su CI y el teléfono que tiene registrado en la tienda, y elige una contraseña nueva. Si los datos no coinciden, no se dice cuál falló. Si no recuerda el teléfono, el administrador puede restablecerla.
 - Las contraseñas se guardan cifradas con bcrypt (`pgcrypto`), nunca en texto. Tras 10 intentos por minuto desde la misma dirección, el inicio de sesión responde «demasiadas solicitudes».
+- En **Ajustes › Fotos del inicio de sesión** el administrador cambia las 4 fotos de la franja de la pantalla de entrada (y puede volver a las originales). Se guardan en `wwwroot/img/inicio/`.
 - El botón de luna o sol cambia entre **modo claro y oscuro**; la elección se recuerda en el navegador. La primera vez sigue la configuración del sistema.
 
 ## Estructura (MVC)

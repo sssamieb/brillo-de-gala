@@ -10,10 +10,10 @@
 <body>
     <div class="pagina-cuenta @(ViewContext.RouteData.Values["action"]?.ToString()?.ToLowerInvariant())">
         <div class="franja-vestidos @(ViewData["SinFranjaMovil"] is true ? "sin-movil" : "")" aria-hidden="true">
-            <img src="~/img/franja1.jpg" alt="" width="720" height="560" />
-            <img src="~/img/franja2.jpg" alt="" width="720" height="560" />
-            <img src="~/img/franja3.jpg" alt="" width="720" height="560" />
-            <img src="~/img/franja4.jpg" alt="" width="720" height="560" />
+            @for (var n = 1; n <= TiendaVestidos.Services.FotosInicio.Cantidad; n++)
+            {
+                <img src="@FotosInicio.Url(n)" alt="" width="720" height="560" />
+            }
         </div>
         <main class="cielo">
             <partial name="_BotonTema" model="@("cuenta-tema")" />

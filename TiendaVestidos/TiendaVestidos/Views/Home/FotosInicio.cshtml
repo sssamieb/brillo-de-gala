@@ -1,0 +1,51 @@
+@using TiendaVestidos.Services
+@{
+    ViewData["Title"] = "Fotos del inicio de sesión";
+}
+<a class="enlace-volver" asp-action="Ajustes">@Html.Ico("arrow-left") Ajustes</a>
+<div class="encabezado">
+    <div>
+        <h1>Fotos del inicio de sesión</h1>
+        <p class="sub">Son las 4 fotos que se ven arriba al entrar al sistema. En el celular se ven solo las 2 primeras.</p>
+    </div>
+</div>
+
+<section class="franja-vista" aria-label="Así se ve ahora">
+    <p class="franja-vista-titulo">Así se ve ahora</p>
+    <div class="franja-vista-fotos">
+        @for (var n = 1; n <= FotosInicio.Cantidad; n++) { <img src="@FotosInicio.Url(n)" alt="Foto @n actual" /> }
+    </div>
+</section>
+
+<div class="fotos-inicio">
+    @for (var n = 1; n <= FotosInicio.Cantidad; n++)
+    {
+        var propia = FotosInicio.EsPropia(n);
+        <div class="foto-inicio panel">
+            <form asp-action="FotoInicio" asp-route-n="@n" method="post" enctype="multipart/form-data" data-foto>
+                <div class="foto-inicio-cabeza">
+                    <h2>Foto @n</h2>
+                    <span class="etiqueta-estado @(propia ? "tono-success" : "tono-secondary")">@(propia ? "De la tienda" : "Original")</span>
+                </div>
+                <div class="foto-vista foto-vista-ancha">
+                    <img src="@FotosInicio.Url(n)" alt="Foto @n" data-foto-vista />
+                    <span class="foto-sin" data-foto-sin hidden>@Html.Ico("vestido")<span>Sin foto</span></span>
+                </div>
+                <div class="foto-acciones">
+                    <label class="btn btn-outline-primary" for="foto@(n)">@Html.Ico("plus") <span data-foto-texto>Cambiar foto</span></label>
+                    <input type="file" id="foto@(n)" name="foto" class="visually-hidden" accept="image/jpeg,image/png,image/webp" data-foto-archivo aria-describedby="ayuda@(n)" />
+                    <p class="form-text mb-0" id="ayuda@(n)" data-foto-ayuda>Que el vestido quede en el centro: los bordes se recortan.</p>
+                    <button type="submit" class="btn btn-primary" data-foto-guardar hidden>Guardar foto @n</button>
+                </div>
+            </form>
+            @if (propia)
+            {
+                <form asp-action="FotoInicioOriginal" asp-route-n="@n" method="post" class="mt-2">
+                    <button type="submit" class="btn btn-link btn-sm px-0">@Html.Ico("rotate-ccw") Volver a la foto original</button>
+                </form>
+            }
+        </div>
+    }
+</div>
+
+<p class="small text-muted mt-3 mb-0">Consejo: use fotos claras, con el vestido entero y un fondo sencillo. El sistema las achica solo para que carguen rápido.</p>
