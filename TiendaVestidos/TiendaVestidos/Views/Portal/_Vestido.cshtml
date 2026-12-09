@@ -1,0 +1,58 @@
+@using TiendaVestidos.Controllers
+@model VestidoParaCliente
+@* Ficha del vestido para el cliente: se abre en una ventana desde el catálogo (o como página sin JavaScript). *@
+@{
+    var v = Model.Vestido;
+    var foto = Fotos.Url(v.IdVestido);
+    var tono = ColoresVestido.De(v.Color);
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+}
+<div class="modal-body vestido-cliente">
+    <div class="vc-foto @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex">
+        @if (foto is not null) { <img src="@foto" alt="Foto de @v.Nombre" /> }
+        else { <span class="vc-sin-foto" aria-hidden="true">@Html.Ico("vestido")</span> }
+    </div>
+    <div class="vc-datos">
+        @if (ViewData["EnPagina"] is true) { <h1 id="fichaTitulo">@v.Nombre</h1> } else { <h2 id="fichaTitulo">@v.Nombre</h2> }
+        <p class="vc-detalle">@v.Categoria · Talla @v.Talla · @v.Color</p>
+        @if (!string.IsNullOrWhiteSpace(v.Descripcion)) { <p class="vc-descripcion">@v.Descripcion</p> }
+
+        <dl class="vc-precios">
+            <div><dt>Alquiler</dt><dd>@v.PrecioAlquiler.Bs()</dd></div>
+            <div><dt>Garantía</dt><dd>@v.Garantia.Bs() <small>se le devuelve cuando trae el vestido</small></dd></div>
+        </dl>
+
+        <form class="vc-fechas" method="get" asp-action="Vestido" asp-route-id="@v.IdVestido" data-ficha-form>
+            <div>
+                <label class="form-label" for="vcInicio">Lo retira el</label>
+                <input class="form-control" type="date" id="vcInicio" name="inicio" value="@Model.Inicio.Iso()" min="@hoy.Iso()" required />
+            </div>
+            <div>
+                <label class="form-label" for="vcFin">Lo devuelve el</label>
+                <input class="form-control" type="date" id="vcFin" name="fin" value="@Model.Fin.Iso()" min="@Model.Inicio.Iso()" required />
+            </div>
+            <noscript><button class="btn btn-outline-secondary">Ver</button></noscript>
+        </form>
+
+        @if (Model.Libre)
+        {
+            <p class="vc-estado libre" role="status">@Html.Ico("circle-check") Está libre del @Model.Inicio.Fecha() al @Model.Fin.Fecha() (@Model.Dias.Contar("día", "días")).</p>
+        }
+        else
+        {
+            <p class="vc-estado ocupado" role="status">@Html.Ico("circle-alert") No está libre en esas fechas. Pruebe con otras.</p>
+        }
+    </div>
+</div>
+<div class="modal-footer vc-pie">
+    <p class="small text-muted mb-0 me-auto">Se paga y se retira en la tienda. Puede cancelar la reserva mientras no haya pagado.</p>
+    @if (Model.Libre)
+    {
+        <form asp-action="Reservar" method="post">
+            <input type="hidden" name="idVestido" value="@v.IdVestido" />
+            <input type="hidden" name="inicio" value="@Model.Inicio.Iso()" />
+            <input type="hidden" name="fin" value="@Model.Fin.Iso()" />
+            <button type="submit" class="btn btn-primary">@Html.Ico("calendar-check") Reservar este vestido</button>
+        </form>
+    }
+</div>

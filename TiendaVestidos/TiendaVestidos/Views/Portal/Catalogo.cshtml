@@ -5,7 +5,7 @@
 <div class="encabezado">
     <div>
         <h1>Vestidos libres</h1>
-        <p class="sub">Elija las fechas de su evento y vea qué vestidos están libres. Para reservar, acérquese a la tienda o llámenos.</p>
+        <p class="sub">Elija las fechas de su evento y toque un vestido para verlo y reservarlo. Se paga y se retira en la tienda.</p>
     </div>
 </div>
 
@@ -47,7 +47,7 @@ else if (Model.Consultado)
         <div class="rejilla-vestidos">
             @foreach (var v in Model.Vestidos)
             {
-                <partial name="_TarjetaVestido" model="v" view-data="@(new ViewDataDictionary(ViewData) { ["Libre"] = true })" />
+                <partial name="_TarjetaVestido" model="v" view-data="@(new ViewDataDictionary(ViewData) { ["Libre"] = true, ["Inicio"] = Model.Inicio?.ToString("yyyy-MM-dd"), ["Fin"] = Model.Fin?.ToString("yyyy-MM-dd") })" />
             }
         </div>
     }

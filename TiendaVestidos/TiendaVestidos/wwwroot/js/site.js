@@ -64,6 +64,17 @@
             cargar(origen.getAttribute("data-ficha"));
             if (!dentro) ventana.show();
         });
+        // Formularios de consulta dentro de la ventana (p. ej., cambiar las fechas del vestido): recargan la ficha.
+        modal.addEventListener("submit", function (e) {
+            var form = e.target.closest("form[data-ficha-form]");
+            if (!form) return;
+            e.preventDefault();
+            cargar(form.action + "?" + new URLSearchParams(new FormData(form)).toString());
+        });
+        modal.addEventListener("change", function (e) {
+            var form = e.target.closest("form[data-ficha-form]");
+            if (form && form.checkValidity()) form.requestSubmit();
+        });
         atras.addEventListener("click", function () { if (pila.length) cargar(pila.pop()); });
         modal.addEventListener("hidden.bs.modal", function () { pila = []; actual = null; });
     }

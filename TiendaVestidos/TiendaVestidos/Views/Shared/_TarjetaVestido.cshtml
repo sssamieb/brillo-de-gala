@@ -1,5 +1,5 @@
 @model Vestido
-@* Tarjeta de un vestido con su color real. Para el personal toda la tarjeta abre la ficha; para el cliente, solo informa.
+@* Tarjeta de un vestido con su color real. Toda la tarjeta abre la ficha: la del personal o, para el cliente, la del portal con el botón para reservar.
    ViewData["Libre"] = true: la página ya dice que están libres, no se repite la etiqueta.
    ViewData["Inicio"] / ["Fin"]: fechas que se pasan a la ficha para "Alquilar este vestido". *@
 @{
@@ -8,9 +8,11 @@
     var libre = (bool?)ViewData["Libre"] == true;
     var (estadoTexto, estadoTono) = Model.EstadoHoy;
     var foto = Fotos.Url(Model.IdVestido);
-    var ficha = Url.Action("Details", "Vestido", new { id = Model.IdVestido, inicio = ViewData["Inicio"], fin = ViewData["Fin"] });
+    var ficha = personal
+        ? Url.Action("Details", "Vestido", new { id = Model.IdVestido, inicio = ViewData["Inicio"], fin = ViewData["Fin"] })
+        : Url.Action("Vestido", "Portal", new { id = Model.IdVestido, inicio = ViewData["Inicio"], fin = ViewData["Fin"] });
 }
-<article class="vestido-tarjeta @(personal ? "con-enlace" : "") @(Model.Estado == Estados.Vestido.Baja ? "de-baja" : "")" @if (User.EsAdmin() && ViewData["SubirFoto"] is true) { <text>data-subir-foto="@Url.Action("Foto", "Vestido", new { id = Model.IdVestido })" data-nombre="@Model.Nombre"</text> }>
+<article class="vestido-tarjeta con-enlace @(Model.Estado == Estados.Vestido.Baja ? "de-baja" : "")" @if (User.EsAdmin() && ViewData["SubirFoto"] is true) { <text>data-subir-foto="@Url.Action("Foto", "Vestido", new { id = Model.IdVestido })" data-nombre="@Model.Nombre"</text> }>
     <div class="muestra @(tono.Claro ? "clara" : "") @(foto is null ? "" : "con-foto")" style="--tono: @tono.Hex" aria-hidden="true">
         @if (foto is not null) { <img class="foto" src="@foto" alt="" loading="lazy" decoding="async" /> }
         @if (!libre)
@@ -21,14 +23,7 @@
         @if (Model.Color is not null) { <span class="color">@Model.Color</span> }
     </div>
     <div class="datos">
-        @if (personal)
-        {
-            <a class="nombre stretched-link" href="@ficha" data-ficha="@ficha">@Model.Nombre</a>
-        }
-        else
-        {
-            <span class="nombre">@Model.Nombre</span>
-        }
+        <a class="nombre stretched-link" href="@ficha" data-ficha="@ficha">@Model.Nombre</a>
         <span class="detalle">@Model.Categoria · Talla @Model.Talla · @Model.Codigo</span>
         @if (!libre && personal && estadoTono == "success" && Model.ProximaReserva is { } prox)
         {

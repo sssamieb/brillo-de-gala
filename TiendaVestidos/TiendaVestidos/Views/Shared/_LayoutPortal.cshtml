@@ -47,6 +47,15 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="modal fade" id="modalFicha" tabindex="-1" aria-labelledby="fichaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <button type="button" class="modal-atras" data-ficha-atras hidden>@Html.Ico("arrow-left") Volver</button>
+                <button type="button" class="btn-close modal-cerrar" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <div data-ficha-contenido><div class="modal-body ficha-cargando">Cargando…</div></div>
+            </div>
+        </div>
+    </div>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

@@ -4,6 +4,15 @@
     var p = Model.Proximo;
     var cultura = new System.Globalization.CultureInfo("es-BO");
     string Larga(DateOnly? f) => f is DateOnly d ? d.ToString("dddd d 'de' MMMM", cultura) : "—";
+    // «22 al 23 de diciembre de 2026», «30 de noviembre al 2 de diciembre de 2026»
+    string Rango(DateOnly? i, DateOnly? f)
+    {
+        if (i is not DateOnly a || f is not DateOnly b) return "Sin fechas";
+        if (a == b) return a.ToString("d 'de' MMMM 'de' yyyy", cultura);
+        if (a.Year == b.Year && a.Month == b.Month) return $"{a.Day} al {b.ToString("d 'de' MMMM 'de' yyyy", cultura)}";
+        if (a.Year == b.Year) return $"{a.ToString("d 'de' MMMM", cultura)} al {b.ToString("d 'de' MMMM 'de' yyyy", cultura)}";
+        return $"{a.ToString("d 'de' MMMM 'de' yyyy", cultura)} al {b.ToString("d 'de' MMMM 'de' yyyy", cultura)}";
+    }
 }
 
 <div class="mb-4">
@@ -59,33 +68,42 @@ else
 }
 
 <section aria-labelledby="tHistorial">
-    <div class="seccion-cabeza"><h2 id="tHistorial">Historial</h2></div>
+    <div class="seccion-cabeza"><h2 id="tHistorial">Todos sus alquileres</h2></div>
     @if (Model.Historial.Count == 0)
     {
-        <div class="panel vacio">Todavía no tiene alquileres. Cuando alquile en la tienda, aparecerán aquí.</div>
+        <div class="panel vacio">Todavía no tiene alquileres. Cuando reserve un vestido, aparecerá aquí.</div>
     }
     else
     {
-        <div class="tabla">
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead><tr><th>N.º</th><th>Vestidos</th><th>Fechas</th><th>Estado</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead>
-                    <tbody>
-                        @foreach (var f in Model.Historial)
-                        {
-                            var saldo = f.Resumen?.SaldoAlquiler ?? 0;
-                            <tr>
-                                <td><a asp-action="Alquiler" asp-route-id="@f.Alquiler.IdAlquiler">@f.Alquiler.IdAlquiler</a></td>
-                                <td>@f.Alquiler.Vestidos</td>
-                                <td class="text-nowrap">@f.Alquiler.FechaInicio.Fecha() – @f.Alquiler.FechaFin.Fecha()</td>
-                                <td><partial name="_Badge" model="f.Alquiler.Estado" /></td>
-                                <td class="num">@f.Alquiler.Total.Bs()</td>
-                                <td class="num @(saldo > 0 ? "saldo-pendiente" : "saldo-ok")">@saldo.Bs()</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <ul class="historial list-unstyled">
+            @foreach (var f in Model.Historial)
+            {
+                var a = f.Alquiler;
+                var vivos = a.Detalles.Where(d => d.Estado != Estados.Detalle.Cancelado).ToList();
+                if (vivos.Count == 0) { vivos = a.Detalles; }
+                var foto = vivos.Select(d => Fotos.Url(d.IdVestido)).FirstOrDefault(u => u is not null);
+                var nombres = vivos.Count > 0 ? string.Join(", ", vivos.Select(d => d.NombreVestido)) : a.Vestidos;
+                var cancelado = a.Estado == Estados.Alquiler.Cancelado;
+                var saldo = f.Resumen?.SaldoAlquiler ?? 0;
+                <li>
+                    <a class="historial-item @(cancelado ? "cancelado" : "")" asp-action="Alquiler" asp-route-id="@a.IdAlquiler">
+                        @if (foto is not null) { <img class="historial-foto" src="@foto" alt="" loading="lazy" /> }
+                        else { <span class="historial-foto sin" aria-hidden="true">@Html.Ico("vestido")</span> }
+                        <span class="historial-texto">
+                            <strong class="historial-nombre">@nombres</strong>
+                            <span class="historial-fechas">@Html.Ico("calendar-days") @Rango(a.FechaInicio, a.FechaFin)</span>
+                            <span class="historial-meta"><partial name="_Badge" model="a.Estado" /> <span class="text-muted">N.º @a.IdAlquiler</span></span>
+                        </span>
+                        <span class="historial-plata">
+                            <span class="historial-total">@a.Total.Bs()</span>
+                            @if (cancelado) { <span class="historial-pago">Sin cobro</span> }
+                            else if (saldo > 0) { <span class="historial-pago debe">Falta pagar @saldo.Bs()</span> }
+                            else { <span class="historial-pago ok">@Html.Ico("check") Pagado</span> }
+                        </span>
+                        @Html.Ico("chevron-right", "historial-flecha")
+                    </a>
+                </li>
+            }
+        </ul>
     }
 </section>

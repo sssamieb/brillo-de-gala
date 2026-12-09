@@ -74,6 +74,11 @@ public sealed class UsuarioRepositorio(Db db)
         }
     }
 
+    // Empleado a cuyo nombre quedan las reservas que el cliente hace desde el portal (alquiler.id_empleado es obligatorio):
+    // el del superusuario, el «Administrador General».
+    public Task<int?> EmpleadoReservasWebAsync() => db.EscalarAsync<int?>(
+        "SELECT id_empleado FROM usuario WHERE protegido AND id_empleado IS NOT NULL ORDER BY id_usuario LIMIT 1");
+
     public Task<int> RegistrarIngresoAsync(int id) =>
         db.EjecutarAsync("UPDATE usuario SET ultimo_ingreso = CURRENT_TIMESTAMP WHERE id_usuario = @id", ("id", id));
 

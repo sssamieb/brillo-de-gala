@@ -3,15 +3,27 @@
     ViewData["Title"] = $"Alquiler N.º {Model.IdAlquiler}";
     var r = (ResumenCuenta?)ViewBag.Resumen;
     var pagos = (List<Pago>)ViewBag.Pagos;
+    var porPortal = Model.Observaciones?.Contains("desde el portal") == true;
+    var cancelable = Model.Estado == Estados.Alquiler.Reservado && r is not { PagadoAlquiler: > 0 } && r is not { GarantiaEnCaja: > 0 };
 }
 <a class="d-inline-flex align-items-center gap-1 mb-3 small fw-semibold" asp-action="Index">@Html.Ico("arrow-left") Mis alquileres</a>
 
 <div class="encabezado">
     <div>
         <h1>Alquiler N.º @Model.IdAlquiler <partial name="_Badge" model="Model.Estado" /></h1>
-        <p class="sub">Registrado el @Model.FechaRegistro.Fecha() · atendió @Model.Empleado</p>
+        <p class="sub">Registrado el @Model.FechaRegistro.Fecha() · @(porPortal ? "lo reservó usted desde aquí" : "atendió " + Model.Empleado)</p>
     </div>
+    @if (cancelable)
+    {
+        <form asp-action="Cancelar" asp-route-id="@Model.IdAlquiler" method="post" onsubmit="return confirm('¿Cancelar esta reserva? El vestido queda libre para otras personas.');">
+            <button type="submit" class="btn btn-outline-danger">@Html.Ico("x") Cancelar mi reserva</button>
+        </form>
+    }
 </div>
+@if (Model.Estado == Estados.Alquiler.Reservado)
+{
+    <div class="alert alert-info d-flex gap-2 align-items-start" role="note">@Html.Ico("store")<div>Pase por la tienda a partir del <strong>@Model.Detalles.Min(d => d.FechaInicio).Fecha()</strong> para pagar y retirar su vestido. Traiga su carnet.</div></div>
+}
 
 <div class="row g-4">
     <div class="col-lg">

@@ -1,0 +1,10 @@
+@using TiendaVestidos.Controllers
+@model VestidoParaCliente
+@{
+    ViewData["Title"] = Model.Vestido.Nombre;
+    ViewData["EnPagina"] = true;
+}
+<a class="enlace-volver" asp-action="Catalogo" asp-route-Inicio="@Model.Inicio.Iso()" asp-route-Fin="@Model.Fin.Iso()">@Html.Ico("arrow-left") Catálogo</a>
+<div class="panel p-0 vc-pagina">
+    <partial name="_Vestido" model="Model" />
+</div>

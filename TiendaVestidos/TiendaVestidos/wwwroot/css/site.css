@@ -1294,3 +1294,65 @@ p, .sub { text-wrap: pretty; }
 .recorte-controles .form-range::-webkit-slider-thumb { background: var(--primario); }
 .recorte-controles .form-range::-moz-range-thumb { background: var(--primario); }
 .recorte-controles .form-range:focus::-webkit-slider-thumb { box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--oro-medio) 45%, transparent); }
+
+/* ===== Ficha del vestido para el cliente (portal) ===== */
+.vestido-cliente { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.5rem; padding: 1.5rem; }
+.vc-foto { aspect-ratio: 4 / 5; border-radius: .75rem; overflow: hidden; background: var(--tono, var(--fondo)); display: grid; place-items: center; }
+.vc-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vc-sin-foto .ico { width: 3.5rem; height: 3.5rem; color: #fff; opacity: .85; }
+.vc-foto.clara .vc-sin-foto .ico { color: var(--primario); }
+.vc-datos h1, .vc-datos h2 { font-size: 1.6rem; margin: 0 2rem .25rem 0; }
+.vc-detalle { color: var(--gris); margin-bottom: .75rem; }
+.vc-descripcion { margin-bottom: 1rem; }
+.vc-precios { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: 0 0 1.25rem; }
+.vc-precios > div { border: 1px solid var(--linea); border-radius: .6rem; padding: .6rem .8rem; }
+.vc-precios dt { font-size: .85rem; font-weight: 500; color: var(--gris); }
+.vc-precios dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.vc-precios small { display: block; font-size: .8rem; font-weight: 400; color: var(--gris); }
+.vc-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.vc-estado { display: flex; gap: .5rem; align-items: flex-start; margin: 1rem 0 0; padding: .65rem .8rem; border-radius: .6rem; font-weight: 500; }
+.vc-estado .ico { flex: none; margin-top: .15rem; }
+.vc-estado.libre { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.vc-estado.ocupado { background: color-mix(in srgb, #c2410c 12%, transparent); color: #b45309; }
+.vc-pie { gap: .75rem; }
+.vc-pagina .modal-body { padding: 1.75rem; }
+@media (max-width: 575.98px) {
+    .vestido-cliente { grid-template-columns: 1fr; padding: 1.25rem; }
+    .vc-foto { max-width: 14rem; }
+    .vc-pie { flex-direction: column; align-items: stretch; }
+    .vc-pie form .btn { width: 100%; }
+}
+
+/* ===== Historial de alquileres del cliente ===== */
+.historial { display: grid; gap: .75rem; margin: 0; }
+.historial-item { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem .8rem .8rem; background: var(--superficie, #fff); border: 1px solid var(--linea);
+    border-radius: .9rem; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.historial-item:hover { border-color: var(--oro-medio); box-shadow: 0 6px 18px -10px rgba(15, 23, 42, .35); transform: translateY(-1px); color: inherit; }
+.historial-item:focus-visible { outline: 3px solid var(--oro-medio); outline-offset: 2px; }
+.historial-foto { flex: none; width: 4.5rem; aspect-ratio: 4 / 5; border-radius: .6rem; object-fit: cover; background: var(--fondo); }
+.historial-foto.sin { display: grid; place-items: center; color: var(--gris); }
+.historial-foto.sin .ico { width: 1.8rem; height: 1.8rem; }
+.historial-texto { flex: 1; min-width: 0; display: grid; gap: .3rem; }
+.historial-nombre { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.historial-fechas { display: flex; align-items: center; gap: .4rem; color: var(--gris); }
+.historial-fechas .ico { width: 1rem; height: 1rem; flex: none; }
+.historial-meta { display: flex; align-items: center; gap: .6rem; font-size: .9rem; }
+.historial-plata { flex: none; display: grid; justify-items: end; gap: .35rem; text-align: right; }
+.historial-total { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.historial-pago { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; font-weight: 600; padding: .2rem .6rem; border-radius: 999px;
+    background: var(--fondo); color: var(--gris); font-variant-numeric: tabular-nums; }
+.historial-pago .ico { width: .9rem; height: .9rem; }
+.historial-pago.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.historial-pago.debe { background: color-mix(in srgb, #dc2626 12%, transparent); color: #b91c1c; }
+[data-tema="oscuro"] .historial-pago.debe { color: #fca5a5; }
+.historial-flecha { flex: none; color: var(--gris); }
+.historial-item.cancelado { opacity: .65; }
+.historial-item.cancelado .historial-total { text-decoration: line-through; color: var(--gris); }
+@media (max-width: 575.98px) {
+    .historial-item { flex-wrap: wrap; gap: .75rem; }
+    .historial-foto { width: 3.75rem; }
+    .historial-texto { flex: 1 1 calc(100% - 5rem); }
+    .historial-nombre { white-space: normal; }
+    .historial-plata { flex: 1 1 100%; grid-auto-flow: column; justify-content: space-between; align-items: center; padding-top: .6rem; border-top: 1px solid var(--linea); }
+    .historial-flecha { display: none; }
+}
