@@ -1353,12 +1353,13 @@ p, .sub { text-wrap: pretty; }
 .vc-estado.libre { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .vc-estado.ocupado { background: color-mix(in srgb, #c2410c 12%, transparent); color: #b45309; }
 .vc-pie { gap: .75rem; }
+.vc-reservar { display: flex; justify-content: flex-end; margin-top: 1rem; }
 .vc-pagina .modal-body { padding: 1.75rem; }
 @media (max-width: 575.98px) {
     .vestido-cliente { grid-template-columns: 1fr; padding: 1.25rem; }
     .vc-foto { max-width: 14rem; }
     .vc-pie { flex-direction: column; align-items: stretch; }
-    .vc-pie form .btn { width: 100%; }
+    .vc-pie form .btn, .vc-reservar .btn { width: 100%; }
 }
 
 /* ===== Historial de alquileres del cliente ===== */

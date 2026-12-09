@@ -48,17 +48,19 @@
         {
             <p class="vc-estado ocupado" role="status">@Html.Ico("circle-alert") No está libre en esas fechas. Pruebe con otras.</p>
         }
+
+        @* El botón va en la columna del detalle, a la derecha y debajo del total, para que quede a mano. *@
+        @if (Model.Libre && Model.Problema is null)
+        {
+            <form class="vc-reservar" asp-action="Reservar" method="post">
+                <input type="hidden" name="idVestido" value="@v.IdVestido" />
+                <input type="hidden" name="inicio" value="@Model.Inicio.Iso()" />
+                <input type="hidden" name="fin" value="@Model.Fin.Iso()" />
+                <button type="submit" class="btn btn-primary">@Html.Ico("calendar-check") Reservar este vestido</button>
+            </form>
+        }
     </div>
 </div>
 <div class="modal-footer vc-pie">
-    <p class="small text-muted mb-0 me-auto">Se cobra por día. Pague el anticipo en la tienda dentro de las @Model.Reglas.HorasParaPagarAnticipo horas o la reserva se cancela sola. Puede cancelarla mientras no haya pagado.</p>
-    @if (Model.Libre && Model.Problema is null)
-    {
-        <form asp-action="Reservar" method="post">
-            <input type="hidden" name="idVestido" value="@v.IdVestido" />
-            <input type="hidden" name="inicio" value="@Model.Inicio.Iso()" />
-            <input type="hidden" name="fin" value="@Model.Fin.Iso()" />
-            <button type="submit" class="btn btn-primary">@Html.Ico("calendar-check") Reservar este vestido</button>
-        </form>
-    }
+    <p class="small text-muted mb-0">Se cobra por día. Pague el anticipo en la tienda dentro de las @Model.Reglas.HorasParaPagarAnticipo horas o la reserva se cancela sola. Puede cancelarla mientras no haya pagado.</p>
 </div>
