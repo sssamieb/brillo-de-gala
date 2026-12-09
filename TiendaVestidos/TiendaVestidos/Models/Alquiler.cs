@@ -66,7 +66,11 @@ public class ResumenCuenta
     public decimal GarantiaExigida { get; set; }      // suma de garantías de detalles no cancelados
     public decimal GarantiaCobrada { get; set; }      // pagos GARANTIA
     public decimal GarantiaDevuelta { get; set; }     // pagos DEVOLUCION_GARANTIA (salida de dinero)
-    public decimal GarantiaPorCobrar => Math.Max(0, GarantiaExigida - GarantiaCobrada);
+    // Mientras los vestidos no volvieron (reservado o entregado) falta lo que no está en caja: si la garantía
+    // se devolvió antes de entregar, vuelve a quedar pendiente y hay que cobrarla otra vez para entregar.
+    // Terminado o cancelado, lo devuelto es el cierre normal (o se usó para pagar deudas) y no se vuelve a pedir.
+    public decimal GarantiaPorCobrar => Math.Max(0, GarantiaExigida -
+        (Estado is Estados.Alquiler.Reservado or Estados.Alquiler.Entregado ? GarantiaEnCaja : GarantiaCobrada));
     public decimal GarantiaEnCaja => GarantiaCobrada - GarantiaDevuelta;
 
     public decimal MultasTotal { get; set; }          // suma de total_multa de las devoluciones
