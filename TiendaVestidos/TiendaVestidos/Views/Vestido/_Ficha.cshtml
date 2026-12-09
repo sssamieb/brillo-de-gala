@@ -7,16 +7,20 @@
     var foto = Fotos.Url(Model.IdVestido);
     var vecesAlquilado = alquileres.Count(d => d.Estado != Estados.Alquiler.Cancelado);
 }
+@* Dos columnas: la foto grande a la izquierda y los datos a la derecha (en el celular, una debajo de la otra). *@
 <div class="ficha-vestido">
-    <header class="ficha-cabeza">
+    <div class="ficha-vestido-foto">
         @if (foto is not null)
         {
             <a class="ficha-foto" href="@foto" target="_blank" rel="noopener" title="Ver la foto en grande"><img src="@foto" alt="Foto de @Model.Nombre" /></a>
         }
         else
         {
-            <span class="muestra-chica @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">@Html.Ico("vestido")</span>
+            <span class="muestra-grande @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">@Html.Ico("vestido")<span>Sin foto</span></span>
         }
+    </div>
+    <div class="ficha-vestido-datos">
+    <header class="ficha-cabeza">
         <div class="ficha-quien">
             @if (ViewData["EnPagina"] is true) { <h1 id="fichaTitulo">@Model.Nombre</h1> } else { <h2 id="fichaTitulo">@Model.Nombre</h2> }
             <p>@Model.Codigo <span class="etiqueta-estado tono-@Model.EstadoHoy.Tono">@Model.EstadoHoy.Texto</span></p>
@@ -92,4 +96,5 @@
             }
         </ul>
     }
+    </div>
 </div>
