@@ -1214,13 +1214,13 @@ p, .sub { text-wrap: pretty; }
 .vestido-tarjeta .muestra .foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; transition: transform .35s ease; }
 .vestido-tarjeta.con-enlace:hover .muestra .foto { transform: scale(1.03); }
 .vestido-tarjeta .muestra .etiqueta-estado, .vestido-tarjeta .muestra .color { z-index: 1; }
-.ficha-foto { flex: none; display: block; width: 5.5rem; aspect-ratio: 3 / 4; border-radius: .7rem; overflow: hidden; border: 1px solid var(--linea); }
+.ficha-foto { flex: none; display: block; width: 5.5rem; aspect-ratio: 4 / 5; border-radius: .7rem; overflow: hidden; border: 1px solid var(--linea); }
 .ficha-foto img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .proximo .vestido-muestra.con-foto { object-fit: cover; object-position: center top; padding: 0; }
 .foto-vestido { border: 0; padding: 0; margin: 0; min-width: 0; }
 .foto-vestido legend { float: none; font-size: inherit; }
 .foto-caja { display: flex; align-items: center; gap: 1.25rem; }
-.foto-vista { position: relative; flex: none; width: 8rem; aspect-ratio: 3 / 4; border-radius: .8rem; overflow: hidden; display: grid; place-items: center;
+.foto-vista { position: relative; flex: none; width: 8rem; aspect-ratio: 4 / 5; border-radius: .8rem; overflow: hidden; display: grid; place-items: center;
     background: linear-gradient(160deg, var(--tono), color-mix(in srgb, var(--tono) 70%, #000)); color: rgba(255, 255, 255, .85); border: 1px solid var(--linea); }
 .foto-vista.clara { color: rgba(22, 27, 46, .55); }
 .foto-vista img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; background: var(--fondo); }
@@ -1246,8 +1246,51 @@ p, .sub { text-wrap: pretty; }
 .foto-inicio form[data-foto] { display: flex; flex-direction: column; gap: .75rem; }
 .foto-inicio-cabeza { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .foto-inicio-cabeza h2 { font-family: inherit; font-size: 1rem; font-weight: 700; margin: 0; }
-.foto-vista.foto-vista-ancha { width: 100%; aspect-ratio: 1; background: var(--fondo); }
+.foto-vista.foto-vista-ancha { width: 100%; aspect-ratio: 4 / 5; background: var(--fondo); }
 .foto-vista-ancha img { object-position: center 30%; }
 .foto-inicio .foto-acciones { max-width: none; }
 .foto-inicio [data-foto-guardar][hidden] { display: none; }
 @media (max-width: 575.98px) { .franja-vista-fotos { grid-template-columns: repeat(2, 1fr); height: 8rem; } .franja-vista-fotos img:nth-child(n+3) { display: none; } }
+
+/* Arrastrar y soltar fotos */
+[data-foto] { border-radius: .9rem; transition: background-color .15s ease, outline-color .15s ease; outline: 2px dashed transparent; outline-offset: 6px; }
+[data-foto].soltando { outline-color: var(--oro-medio); background: color-mix(in srgb, var(--oro-medio) 10%, transparent); }
+[data-foto].soltando .foto-vista { box-shadow: 0 0 0 3px var(--oro-medio); }
+@media (prefers-reduced-motion: reduce) { [data-foto] { transition: none; } }
+
+/* Soltar una foto sobre la tarjeta del vestido */
+.pista-fotos { display: flex; align-items: center; gap: .5rem; font-size: .88rem; color: var(--gris); margin: -.4rem 0 .8rem; }
+.pista-fotos .ico { color: var(--oro); flex: none; }
+.vestido-tarjeta.soltando { outline: 3px dashed var(--oro-medio); outline-offset: 3px; }
+.vestido-tarjeta.soltando .muestra::after, .vestido-tarjeta.subiendo .muestra::after {
+    content: "Soltar para poner la foto"; position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; text-align: center; padding: 1rem;
+    background: rgba(18, 25, 55, .72); color: #fff; font-weight: 700; font-size: .95rem;
+}
+.vestido-tarjeta.subiendo .muestra::after { content: "Guardando la foto…"; }
+.aviso-flotante {
+    position: fixed; left: 50%; bottom: 1.5rem; transform: translate(-50%, 1rem); z-index: 1090; opacity: 0; pointer-events: none;
+    max-width: min(32rem, calc(100vw - 2rem)); padding: .8rem 1.2rem; border-radius: .7rem; background: var(--noche); color: #fff;
+    font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); transition: opacity .2s ease, transform .2s ease;
+}
+.aviso-flotante.visible { opacity: 1; transform: translate(-50%, 0); }
+.aviso-flotante.error { background: var(--peligro, #b3261e); }
+@media (prefers-reduced-motion: reduce) { .aviso-flotante { transition: none; } }
+.vestido-tarjeta.soltando .muestra > .ico, .vestido-tarjeta.subiendo .muestra > .ico { visibility: hidden; }
+
+/* ===== Recortador de fotos ===== */
+.recorte-dialogo { max-width: 30rem; }
+.recorte-ayuda { font-size: .9rem; color: var(--gris); margin: 0 0 .8rem; }
+.recorte-marco { position: relative; width: min(100%, 20rem); aspect-ratio: 4 / 5; margin: 0 auto; border-radius: .6rem; overflow: hidden;
+    background: var(--fondo); cursor: grab; touch-action: none; box-shadow: 0 0 0 1px var(--linea); }
+.recorte-marco.moviendo { cursor: grabbing; }
+.recorte-marco canvas { width: 100%; height: 100%; display: block; }
+.recorte-marco::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to right, transparent 33.2%, rgba(255,255,255,.45) 33.3%, transparent 33.5%, transparent 66.5%, rgba(255,255,255,.45) 66.6%, transparent 66.8%),
+                linear-gradient(to bottom, transparent 33.2%, rgba(255,255,255,.45) 33.3%, transparent 33.5%, transparent 66.5%, rgba(255,255,255,.45) 66.6%, transparent 66.8%); }
+.recorte-marco:focus-visible { outline: 3px solid var(--oro-medio); outline-offset: 3px; }
+.recorte-controles { display: flex; align-items: center; gap: .6rem; margin: 1rem auto 0; width: min(100%, 22rem); }
+.recorte-controles .form-range { flex: 1; }
+.recorte-controles .btn-icono { font-size: 1.3rem; font-weight: 600; line-height: 1; width: 2.6rem; height: 2.6rem; border: 1px solid var(--linea); border-radius: 50%; }
+.recorte-controles .form-range::-webkit-slider-thumb { background: var(--primario); }
+.recorte-controles .form-range::-moz-range-thumb { background: var(--primario); }
+.recorte-controles .form-range:focus::-webkit-slider-thumb { box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--oro-medio) 45%, transparent); }

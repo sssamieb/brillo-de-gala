@@ -139,6 +139,18 @@ public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio cata
         }
     }
 
+    // Foto soltada sobre la tarjeta del vestido en la lista: se guarda sin abrir el formulario. Responde JSON.
+    [Authorize(Roles = Roles.Admin)]
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(FotosVestido.TamanoMaximo + 1024 * 1024)]
+    public async Task<IActionResult> Foto(int id, IFormFile? foto)
+    {
+        var vestido = await repo.ObtenerAsync(id);
+        if (vestido is null) return NotFound(new { ok = false, mensaje = "Ese vestido ya no existe." });
+        if (foto is null) return BadRequest(new { ok = false, mensaje = "No llegó ninguna foto. Pruebe de nuevo." });
+        if (await fotos.GuardarAsync(id, foto) is string error) return BadRequest(new { ok = false, mensaje = error });
+        return Json(new { ok = true, url = fotos.Url(id), mensaje = $"Foto de {vestido.Nombre} guardada." });
+    }
+
     [Authorize(Roles = Roles.Admin)]
 
     public async Task<IActionResult> Delete(int id)

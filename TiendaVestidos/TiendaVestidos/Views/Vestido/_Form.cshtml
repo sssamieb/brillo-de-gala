@@ -12,9 +12,12 @@
                 <span class="foto-sin" data-foto-sin @(fotoActual is null ? "" : "hidden")>@Html.Ico("vestido")<span>Sin foto</span></span>
             </div>
             <div class="foto-acciones">
-                <label class="btn btn-outline-primary" for="foto">@Html.Ico("plus") <span data-foto-texto>@(fotoActual is null ? "Subir foto" : "Cambiar foto")</span></label>
+                <span class="d-flex flex-wrap gap-2">
+                    <label class="btn btn-outline-primary" for="foto">@Html.Ico("plus") <span data-foto-texto>@(fotoActual is null ? "Subir foto" : "Cambiar foto")</span></label>
+                    <button type="button" class="btn btn-outline-secondary" data-foto-ajustar hidden>@Html.Ico("ruler") Ajustar</button>
+                </span>
                 <input type="file" id="foto" name="foto" class="visually-hidden" accept="image/jpeg,image/png,image/webp" data-foto-archivo aria-describedby="ayudaFoto" />
-                <p class="form-text mb-0" id="ayudaFoto" data-foto-ayuda>Una foto clara del vestido entero, de frente. JPG, PNG o WEBP. Puede sacarla con el celular.</p>
+                <p class="form-text mb-0" id="ayudaFoto" data-foto-ayuda>También puede arrastrar la foto hasta aquí. Al elegirla se abre una ventana para recortarla y dejar el vestido en el centro.</p>
                 @if (fotoActual is not null)
                 {
                     <div class="form-check mt-1">

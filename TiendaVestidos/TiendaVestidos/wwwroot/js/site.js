@@ -143,8 +143,210 @@
         revisar();
     }
 
-    // Foto del vestido: vista previa al elegirla y, antes de subirla, se achica a 1400 px como máximo
-    // (una foto del celular pasa de 4-8 MB a unos 300 KB). Si algo falla, se sube la original.
+    // ===== Fotos: recortador, subida y arrastrar y soltar =====
+    var PROPORCION_FOTO = 4 / 5;   // ancho / alto: la forma de la tarjeta del vestido
+    var LADO_MAXIMO = 1400;        // la foto final no pasa de 1400 px en su lado mayor
+
+    // Ventana para recortar: la foto se mueve arrastrándola, se acerca con la barra (o la ruedita) y se gira.
+    // abrirRecorte(origen, listo): origen es un archivo o una dirección; listo(archivo) recibe la foto recortada.
+    var recorte = null;
+    function armarRecorte() {
+        if (recorte) return recorte;
+        var div = document.createElement("div");
+        div.className = "modal fade";
+        div.tabIndex = -1;
+        div.setAttribute("aria-labelledby", "recorteTitulo");
+        div.innerHTML =
+            '<div class="modal-dialog modal-dialog-centered recorte-dialogo"><div class="modal-content">' +
+            '<div class="modal-header"><h2 class="modal-title h5" id="recorteTitulo">Ajustar la foto</h2>' +
+            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>' +
+            '<div class="modal-body">' +
+            '<p class="recorte-ayuda">Arrastre la foto para moverla y use la barra para acercarla. Lo que queda dentro del marco es lo que se guarda.</p>' +
+            '<div class="recorte-marco" tabindex="0" role="application" aria-label="Foto para recortar. Use las flechas para moverla y + o − para acercarla."><canvas></canvas></div>' +
+            '<div class="recorte-controles">' +
+            '<button type="button" class="btn-icono" data-recorte-menos aria-label="Alejar">−</button>' +
+            '<input type="range" class="form-range" min="1" max="4" step="0.01" value="1" aria-label="Acercar o alejar" data-recorte-zoom>' +
+            '<button type="button" class="btn-icono" data-recorte-mas aria-label="Acercar">+</button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm" data-recorte-girar>Girar</button>' +
+            '</div></div>' +
+            '<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>' +
+            '<button type="button" class="btn btn-primary" data-recorte-usar>Usar esta foto</button></div>' +
+            '</div></div>';
+        document.body.appendChild(div);
+        var marco = div.querySelector(".recorte-marco"), lienzo = marco.querySelector("canvas"), zoom = div.querySelector("[data-recorte-zoom]");
+        var st = { img: null, giro: 0, z: 1, x: 0, y: 0, W: 0, H: 0, listo: null, aceptado: false };
+        var dims = function () { var a = st.img.naturalWidth, b = st.img.naturalHeight; return st.giro % 2 ? [b, a] : [a, b]; };
+        var escalaBase = function () { var d = dims(); return Math.max(st.W / d[0], st.H / d[1]); };
+        var escala = function () { return escalaBase() * st.z; };
+        var limitar = function () {
+            var d = dims(), s = escala();
+            st.x = Math.min(0, Math.max(st.W - d[0] * s, st.x));
+            st.y = Math.min(0, Math.max(st.H - d[1] * s, st.y));
+        };
+        var pintar = function (ctx, W, H) {
+            var d = dims();
+            ctx.save();
+            ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+            ctx.scale(W / st.W, H / st.H);
+            ctx.translate(st.x, st.y);
+            ctx.scale(escala(), escala());
+            ctx.translate(d[0] / 2, d[1] / 2);
+            ctx.rotate(st.giro * Math.PI / 2);
+            ctx.drawImage(st.img, -st.img.naturalWidth / 2, -st.img.naturalHeight / 2);
+            ctx.restore();
+        };
+        var dibujar = function () {
+            if (!st.img) return;
+            var dpr = window.devicePixelRatio || 1;
+            lienzo.width = Math.round(st.W * dpr); lienzo.height = Math.round(st.H * dpr);
+            pintar(lienzo.getContext("2d"), lienzo.width, lienzo.height);
+        };
+        var acercar = function (z) {
+            z = Math.min(4, Math.max(1, z));
+            var s0 = escala(), cx = (st.W / 2 - st.x) / s0, cy = (st.H / 2 - st.y) / s0;
+            st.z = z; zoom.value = z;
+            var s1 = escala();
+            st.x = st.W / 2 - cx * s1; st.y = st.H / 2 - cy * s1;
+            limitar(); dibujar();
+        };
+        var centrar = function () {
+            var d = dims(), s = escala();
+            st.x = (st.W - d[0] * s) / 2; st.y = (st.H - d[1] * s) / 2;
+            limitar(); dibujar();
+        };
+        zoom.addEventListener("input", function () { acercar(parseFloat(zoom.value)); });
+        div.querySelector("[data-recorte-mas]").addEventListener("click", function () { acercar(st.z + 0.25); });
+        div.querySelector("[data-recorte-menos]").addEventListener("click", function () { acercar(st.z - 0.25); });
+        div.querySelector("[data-recorte-girar]").addEventListener("click", function () { st.giro = (st.giro + 1) % 4; st.z = 1; zoom.value = 1; centrar(); });
+        marco.addEventListener("wheel", function (e) { e.preventDefault(); acercar(st.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+        var arrastre = null;
+        marco.addEventListener("pointerdown", function (e) { arrastre = { px: e.clientX, py: e.clientY, x: st.x, y: st.y }; marco.setPointerCapture(e.pointerId); marco.classList.add("moviendo"); });
+        marco.addEventListener("pointermove", function (e) {
+            if (!arrastre) return;
+            st.x = arrastre.x + (e.clientX - arrastre.px); st.y = arrastre.y + (e.clientY - arrastre.py);
+            limitar(); dibujar();
+        });
+        var soltar = function () { arrastre = null; marco.classList.remove("moviendo"); };
+        marco.addEventListener("pointerup", soltar); marco.addEventListener("pointercancel", soltar);
+        marco.addEventListener("keydown", function (e) {
+            var paso = e.shiftKey ? 40 : 10, usado = true;
+            if (e.key === "ArrowLeft") st.x += paso; else if (e.key === "ArrowRight") st.x -= paso;
+            else if (e.key === "ArrowUp") st.y += paso; else if (e.key === "ArrowDown") st.y -= paso;
+            else if (e.key === "+" || e.key === "=") { acercar(st.z + 0.25); } else if (e.key === "-") { acercar(st.z - 0.25); }
+            else usado = false;
+            if (usado) { e.preventDefault(); limitar(); dibujar(); }
+        });
+        div.querySelector("[data-recorte-usar]").addEventListener("click", function () {
+            var boton = this, d = dims(), s = escala();
+            var cw = st.W / s, ch = st.H / s, k = Math.min(1, LADO_MAXIMO / Math.max(cw, ch));
+            var salida = document.createElement("canvas");
+            salida.width = Math.max(1, Math.round(cw * k)); salida.height = Math.max(1, Math.round(ch * k));
+            pintar(salida.getContext("2d"), salida.width, salida.height);
+            boton.disabled = true;
+            salida.toBlob(function (blob) {
+                boton.disabled = false;
+                if (!blob) return;
+                st.aceptado = true;
+                var listo = st.listo;
+                bootstrap.Modal.getOrCreateInstance(div).hide();
+                listo(new File([blob], "foto.jpg", { type: "image/jpeg" }));
+            }, "image/jpeg", 0.88);
+        });
+        div.addEventListener("shown.bs.modal", function () {
+            st.W = marco.clientWidth; st.H = marco.clientHeight;
+            centrar(); marco.focus();
+        });
+        div.addEventListener("hidden.bs.modal", function () { if (!st.aceptado && st.cancelado) st.cancelado(); });
+        recorte = { div: div, st: st, dibujar: dibujar };
+        return recorte;
+    }
+    function abrirRecorte(origen, listo, cancelado) {
+        if (!window.bootstrap) { if (origen instanceof File) listo(origen); return; }
+        var r = armarRecorte(), img = new Image();
+        img.onload = function () {
+            r.st.img = img; r.st.giro = 0; r.st.z = 1; r.st.listo = listo; r.st.cancelado = cancelado; r.st.aceptado = false;
+            r.div.querySelector("[data-recorte-zoom]").value = 1;
+            bootstrap.Modal.getOrCreateInstance(r.div).show();
+        };
+        img.onerror = function () { avisoFlotante("No se pudo abrir esa foto. Pruebe con otra.", true); if (cancelado) cancelado(); };
+        img.src = origen instanceof File ? URL.createObjectURL(origen) : origen;
+    }
+    var esFoto = function (f) { return f && /^image\/(jpeg|png|webp)$/.test(f.type); };
+    var conArchivos = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, "Files") >= 0; };
+
+    // Aviso que aparece abajo unos segundos (para lo que se hace sin cambiar de página).
+    function avisoFlotante(texto, error) {
+        var caja = document.querySelector(".aviso-flotante");
+        if (!caja) {
+            caja = document.createElement("div");
+            caja.className = "aviso-flotante";
+            caja.setAttribute("role", "status");
+            document.body.appendChild(caja);
+        }
+        caja.textContent = texto;
+        caja.classList.toggle("error", !!error);
+        caja.classList.add("visible");
+        clearTimeout(caja.espera);
+        caja.espera = setTimeout(function () { caja.classList.remove("visible"); }, error ? 6000 : 3500);
+    }
+
+    // Lista de vestidos: soltar una foto sobre la tarjeta abre el recortador y la guarda en ese vestido,
+    // sin abrir el formulario. Se escucha en el documento porque la búsqueda en vivo vuelve a dibujar las tarjetas.
+    var token = document.querySelector('input[name="__RequestVerificationToken"]');
+    if (token && document.querySelector("[data-subir-foto]")) {
+        var tarjetaDe = function (e) { return e.target.closest && e.target.closest("[data-subir-foto]"); };
+        var marcada = null;
+        var marcarTarjeta = function (t) {
+            if (marcada === t) return;
+            if (marcada) marcada.classList.remove("soltando");
+            marcada = t;
+            if (t) t.classList.add("soltando");
+        };
+        document.addEventListener("dragover", function (e) {
+            if (!conArchivos(e)) return;
+            e.preventDefault();
+            var t = tarjetaDe(e);
+            e.dataTransfer.dropEffect = t ? "copy" : "none";
+            marcarTarjeta(t);
+        });
+        document.addEventListener("dragleave", function (e) { if (!e.relatedTarget) marcarTarjeta(null); });
+        document.addEventListener("drop", function (e) {
+            if (!conArchivos(e)) return;
+            e.preventDefault();
+            var t = tarjetaDe(e);
+            marcarTarjeta(null);
+            if (!t) return;
+            var f = e.dataTransfer.files[0];
+            if (!esFoto(f)) { avisoFlotante("Ese archivo no es una foto. Use una foto JPG, PNG o WEBP.", true); return; }
+            abrirRecorte(f, function (lista) {
+                t.classList.add("subiendo");
+                var datos = new FormData();
+                datos.append("foto", lista);
+                fetch(t.getAttribute("data-subir-foto"), { method: "POST", body: datos, headers: { "RequestVerificationToken": token.value } })
+                    .then(function (r) { return r.json().catch(function () { return { ok: false, mensaje: "No se pudo guardar la foto. Pruebe de nuevo." }; }); })
+                    .then(function (d) {
+                        t.classList.remove("subiendo");
+                        if (!d.ok) { avisoFlotante(d.mensaje, true); return; }
+                        var muestra = t.querySelector(".muestra");
+                        var foto = muestra.querySelector("img.foto");
+                        if (!foto) {
+                            foto = document.createElement("img");
+                            foto.className = "foto"; foto.alt = "";
+                            muestra.insertBefore(foto, muestra.firstChild);
+                            var dibujo = muestra.querySelector(":scope > .ico");
+                            if (dibujo) dibujo.remove();
+                            muestra.classList.add("con-foto");
+                        }
+                        foto.src = d.url;
+                        avisoFlotante(d.mensaje);
+                    })
+                    .catch(function () { t.classList.remove("subiendo"); avisoFlotante("No se pudo guardar la foto: revise la conexión.", true); });
+            });
+        });
+    }
+
+    // Recuadros de foto de los formularios (vestido y fotos del inicio de sesión): elegir o soltar una foto
+    // abre el recortador; «Ajustar» vuelve a recortar la foto elegida o la que ya estaba guardada.
     document.querySelectorAll("[data-foto]").forEach(function (cajaFoto) {
         var archivoFoto = cajaFoto.querySelector("[data-foto-archivo]");
         var vista = cajaFoto.querySelector("[data-foto-vista]");
@@ -152,47 +354,71 @@
         var ayudaFoto = cajaFoto.querySelector("[data-foto-ayuda]");
         var textoBoton = cajaFoto.querySelector("[data-foto-texto]");
         var quitar = cajaFoto.querySelector("[data-foto-quitar]");
-        var original = vista.getAttribute("src");
+        var ajustar = cajaFoto.querySelector("[data-foto-ajustar]");
+        var guardar = cajaFoto.querySelector("[data-foto-guardar]");
+        var guardada = vista.getAttribute("src");   // la foto que ya estaba guardada (o null)
+        var elegida = null;                          // la foto original que eligió la persona (para volver a recortarla)
+        var ayudaInicial = ayudaFoto.textContent;
         var mostrar = function (url) {
             vista.hidden = !url; sinFoto.hidden = !!url;
             if (url) vista.src = url; else vista.removeAttribute("src");
+            if (ajustar) ajustar.hidden = !url;
         };
-        if (quitar) quitar.addEventListener("change", function () {
-            if (quitar.checked) { archivoFoto.value = ""; mostrar(null); }
-            else mostrar(original);
-        });
-        archivoFoto.addEventListener("change", function () {
-            var f = archivoFoto.files && archivoFoto.files[0];
-            if (!f) return;
-            if (!/^image\/(jpeg|png|webp)$/.test(f.type)) {
-                ayudaFoto.textContent = "Ese archivo no es una foto. Elija una foto JPG, PNG o WEBP.";
-                ayudaFoto.classList.add("text-danger"); archivoFoto.value = ""; return;
-            }
-            ayudaFoto.classList.remove("text-danger");
+        var usar = function (recortada) {
+            var dt = new DataTransfer();
+            dt.items.add(recortada);
+            archivoFoto.files = dt.files;
+            mostrar(URL.createObjectURL(recortada));
             if (quitar) quitar.checked = false;
-            var url = URL.createObjectURL(f);
-            mostrar(url);
-            var guardar = cajaFoto.querySelector("[data-foto-guardar]");
             if (guardar) guardar.hidden = false;
             textoBoton.textContent = "Cambiar foto";
-            var img = new Image();
-            img.onload = function () {
-                var max = 1400, escala = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-                if (escala === 1 && f.size < 1.5 * 1024 * 1024) { ayudaFoto.textContent = "Foto lista: se guarda al tocar «Guardar»."; return; }
-                var lienzo = document.createElement("canvas");
-                lienzo.width = Math.round(img.naturalWidth * escala); lienzo.height = Math.round(img.naturalHeight * escala);
-                lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
-                lienzo.toBlob(function (blob) {
-                    if (!blob || typeof DataTransfer === "undefined") return;
-                    var dt = new DataTransfer();
-                    dt.items.add(new File([blob], "foto.jpg", { type: "image/jpeg" }));
-                    archivoFoto.files = dt.files;
-                    ayudaFoto.textContent = "Foto lista (" + Math.max(1, Math.round(blob.size / 1024)) + " KB): se guarda al tocar «Guardar».";
-                }, "image/jpeg", 0.85);
-            };
-            img.src = url;
+            ayudaFoto.classList.remove("text-danger");
+            ayudaFoto.textContent = "Foto lista (" + Math.max(1, Math.round(recortada.size / 1024)) + " KB): se guarda al tocar «" + (guardar ? guardar.textContent.trim() : "Guardar") + "».";
+        };
+        var recortar = function (origen) {
+            abrirRecorte(origen, usar, function () { if (!archivoFoto.files.length) archivoFoto.value = ""; });
+        };
+        if (ajustar) {
+            ajustar.hidden = !guardada;
+            ajustar.addEventListener("click", function () { recortar(elegida || guardada); });
+        }
+        if (quitar) quitar.addEventListener("change", function () {
+            if (quitar.checked) { archivoFoto.value = ""; elegida = null; mostrar(null); ayudaFoto.textContent = ayudaInicial; }
+            else mostrar(guardada);
+        });
+        var recibir = function (f) {
+            if (!f) return;
+            if (!esFoto(f)) {
+                ayudaFoto.textContent = "Ese archivo no es una foto. Elija una foto JPG, PNG o WEBP.";
+                ayudaFoto.classList.add("text-danger"); return;
+            }
+            elegida = f;
+            recortar(f);
+        };
+        archivoFoto.addEventListener("change", function () {
+            var f = archivoFoto.files && archivoFoto.files[0];
+            archivoFoto.value = "";              // se vuelve a llenar con la foto recortada al tocar «Usar esta foto»
+            recibir(f);
+        });
+
+        // Arrastrar y soltar sobre el recuadro.
+        var contador = 0;
+        var marcar = function (si) { cajaFoto.classList.toggle("soltando", si); };
+        cajaFoto.addEventListener("dragenter", function (e) { if (!conArchivos(e)) return; e.preventDefault(); contador++; marcar(true); });
+        cajaFoto.addEventListener("dragover", function (e) { if (!conArchivos(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+        cajaFoto.addEventListener("dragleave", function () { contador = Math.max(0, contador - 1); if (!contador) marcar(false); });
+        cajaFoto.addEventListener("drop", function (e) {
+            e.preventDefault(); contador = 0; marcar(false);
+            recibir(e.dataTransfer && e.dataTransfer.files[0]);
         });
     });
+
+    // Si la foto se suelta fuera del recuadro, que el navegador no la abra y se pierda lo escrito en el formulario.
+    if (document.querySelector("[data-foto]")) {
+        ["dragover", "drop"].forEach(function (tipo) {
+            window.addEventListener(tipo, function (e) { if (!e.target.closest || !e.target.closest("[data-foto]")) e.preventDefault(); });
+        });
+    }
 
     // Evitar el doble clic: al enviar un formulario que guarda algo, el botón se desactiva y dice «Un momento…».
     // (Si un confirm() o la validación cancelan el envío, el evento llega ya cancelado y no se toca nada.)

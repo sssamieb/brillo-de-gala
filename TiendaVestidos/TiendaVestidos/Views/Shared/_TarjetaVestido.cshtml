@@ -10,7 +10,7 @@
     var foto = Fotos.Url(Model.IdVestido);
     var ficha = Url.Action("Details", "Vestido", new { id = Model.IdVestido, inicio = ViewData["Inicio"], fin = ViewData["Fin"] });
 }
-<article class="vestido-tarjeta @(personal ? "con-enlace" : "") @(Model.Estado == Estados.Vestido.Baja ? "de-baja" : "")">
+<article class="vestido-tarjeta @(personal ? "con-enlace" : "") @(Model.Estado == Estados.Vestido.Baja ? "de-baja" : "")" @if (User.EsAdmin() && ViewData["SubirFoto"] is true) { <text>data-subir-foto="@Url.Action("Foto", "Vestido", new { id = Model.IdVestido })" data-nombre="@Model.Nombre"</text> }>
     <div class="muestra @(tono.Claro ? "clara" : "") @(foto is null ? "" : "con-foto")" style="--tono: @tono.Hex" aria-hidden="true">
         @if (foto is not null) { <img class="foto" src="@foto" alt="" loading="lazy" decoding="async" /> }
         @if (!libre)

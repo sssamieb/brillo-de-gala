@@ -15,6 +15,11 @@
     </div>
 </div>
 
+@if (User.EsAdmin())
+{
+    @Html.AntiForgeryToken()
+    <p class="pista-fotos">@Html.Ico("vestido") Para ponerle foto a un vestido, arrastre la foto desde su computadora y suéltela sobre la tarjeta del vestido.</p>
+}
 <form method="get" class="filtros row g-2 align-items-end" data-en-vivo>
     <div class="col-md-3">
         <label class="form-label" for="Q">Código o nombre</label>
@@ -55,7 +60,7 @@ else
     <div class="rejilla-vestidos">
         @foreach (var v in Model)
         {
-            <partial name="_TarjetaVestido" model="v" />
+            <partial name="_TarjetaVestido" model="v" view-data="@(new ViewDataDictionary(ViewData) { ["SubirFoto"] = true })" />
         }
     </div>
 }
