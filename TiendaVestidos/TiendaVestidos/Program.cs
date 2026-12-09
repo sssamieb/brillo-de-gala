@@ -26,6 +26,7 @@ builder.Services.AddScoped<ClienteRepositorio>();
 builder.Services.AddScoped<EmpleadoRepositorio>();
 builder.Services.AddScoped<CatalogoRepositorio>();
 builder.Services.AddScoped<VestidoRepositorio>();
+builder.Services.AddSingleton<TiendaVestidos.Services.FotosVestido>();
 builder.Services.AddScoped<AlquilerRepositorio>();
 builder.Services.AddScoped<PagoRepositorio>();
 builder.Services.AddScoped<DevolucionRepositorio>();

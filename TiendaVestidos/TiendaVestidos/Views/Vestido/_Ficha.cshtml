@@ -4,11 +4,19 @@
     var alquileres = (List<DetalleAlquiler>)ViewBag.Alquileres;
     var arreglos = (List<Mantenimiento>)ViewBag.Mantenimientos;
     var tono = ColoresVestido.De(Model.Color);
+    var foto = Fotos.Url(Model.IdVestido);
     var vecesAlquilado = alquileres.Count(d => d.Estado != Estados.Alquiler.Cancelado);
 }
 <div class="ficha-vestido">
     <header class="ficha-cabeza">
-        <span class="muestra-chica @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">@Html.Ico("vestido")</span>
+        @if (foto is not null)
+        {
+            <a class="ficha-foto" href="@foto" target="_blank" rel="noopener" title="Ver la foto en grande"><img src="@foto" alt="Foto de @Model.Nombre" /></a>
+        }
+        else
+        {
+            <span class="muestra-chica @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">@Html.Ico("vestido")</span>
+        }
         <div class="ficha-quien">
             @if (ViewData["EnPagina"] is true) { <h1 id="fichaTitulo">@Model.Nombre</h1> } else { <h2 id="fichaTitulo">@Model.Nombre</h2> }
             <p>@Model.Codigo <span class="etiqueta-estado tono-@Model.EstadoHoy.Tono">@Model.EstadoHoy.Texto</span></p>

@@ -7,15 +7,17 @@
     var personal = User.EsPersonal();
     var libre = (bool?)ViewData["Libre"] == true;
     var (estadoTexto, estadoTono) = Model.EstadoHoy;
+    var foto = Fotos.Url(Model.IdVestido);
     var ficha = Url.Action("Details", "Vestido", new { id = Model.IdVestido, inicio = ViewData["Inicio"], fin = ViewData["Fin"] });
 }
 <article class="vestido-tarjeta @(personal ? "con-enlace" : "") @(Model.Estado == Estados.Vestido.Baja ? "de-baja" : "")">
-    <div class="muestra @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">
+    <div class="muestra @(tono.Claro ? "clara" : "") @(foto is null ? "" : "con-foto")" style="--tono: @tono.Hex" aria-hidden="true">
+        @if (foto is not null) { <img class="foto" src="@foto" alt="" loading="lazy" decoding="async" /> }
         @if (!libre)
         {
             <span class="etiqueta-estado tono-@estadoTono">@estadoTexto</span>
         }
-        @Html.Ico("vestido")
+        @if (foto is null) { @Html.Ico("vestido") }
         @if (Model.Color is not null) { <span class="color">@Model.Color</span> }
     </div>
     <div class="datos">

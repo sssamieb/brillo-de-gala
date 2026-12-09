@@ -1,8 +1,30 @@
 @model Vestido
 @{ var nuevo = Model.IdVestido == 0; var estados = (string[]?)ViewBag.Estados ?? [Model.Estado]; }
 <partial name="_Errores" />
-<form method="post" novalidate class="card"><div class="card-body">
+<form method="post" novalidate class="card" enctype="multipart/form-data"><div class="card-body">
     <input type="hidden" asp-for="IdVestido" />
+    @{ var fotoActual = nuevo ? null : Fotos.Url(Model.IdVestido); var tonoForm = ColoresVestido.De(Model.Color); }
+    <fieldset class="foto-vestido mb-4" data-foto>
+        <legend class="form-label">Foto del vestido</legend>
+        <div class="foto-caja">
+            <div class="foto-vista @(tonoForm.Claro ? "clara" : "")" style="--tono: @tonoForm.Hex">
+                <img src="@fotoActual" alt="Foto actual del vestido" data-foto-vista @(fotoActual is null ? "hidden" : "") />
+                <span class="foto-sin" data-foto-sin @(fotoActual is null ? "" : "hidden")>@Html.Ico("vestido")<span>Sin foto</span></span>
+            </div>
+            <div class="foto-acciones">
+                <label class="btn btn-outline-primary" for="foto">@Html.Ico("plus") <span data-foto-texto>@(fotoActual is null ? "Subir foto" : "Cambiar foto")</span></label>
+                <input type="file" id="foto" name="foto" class="visually-hidden" accept="image/jpeg,image/png,image/webp" data-foto-archivo aria-describedby="ayudaFoto" />
+                <p class="form-text mb-0" id="ayudaFoto" data-foto-ayuda>Una foto clara del vestido entero, de frente. JPG, PNG o WEBP. Puede sacarla con el celular.</p>
+                @if (fotoActual is not null)
+                {
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" id="quitarFoto" name="quitarFoto" value="true" data-foto-quitar />
+                        <label class="form-check-label" for="quitarFoto">Quitar la foto</label>
+                    </div>
+                }
+            </div>
+        </div>
+    </fieldset>
     <div class="row g-3">
         <div class="col-md-3">
             <label asp-for="Codigo" class="form-label">Código</label>

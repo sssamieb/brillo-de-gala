@@ -18,7 +18,9 @@
     var entregado = a.Estado == Estados.Alquiler.Entregado;
     <section class="panel mb-4" aria-labelledby="tProximo">
         <div class="proximo">
-            <div class="vestido-muestra" aria-hidden="true">@Html.Ico("vestido")</div>
+            @{ var fotoProximo = a.Detalles.Where(d => d.Estado != Estados.Detalle.Cancelado).Select(d => Fotos.Url(d.IdVestido)).FirstOrDefault(f => f is not null); }
+            @if (fotoProximo is not null) { <img class="vestido-muestra con-foto" src="@fotoProximo" alt="" /> }
+            else { <div class="vestido-muestra" aria-hidden="true">@Html.Ico("vestido")</div> }
             <div>
                 <h2 id="tProximo" class="h6 text-muted mb-1">@(entregado ? "Vestido que tiene ahora" : "Su próximo alquiler")</h2>
                 <p class="fecha">@(entregado ? "Devolver el " + Larga(a.FechaFin) : "Retirar el " + Larga(a.FechaInicio))</p>

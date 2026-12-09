@@ -143,6 +143,56 @@
         revisar();
     }
 
+    // Foto del vestido: vista previa al elegirla y, antes de subirla, se achica a 1400 px como máximo
+    // (una foto del celular pasa de 4-8 MB a unos 300 KB). Si algo falla, se sube la original.
+    var cajaFoto = document.querySelector("[data-foto]");
+    if (cajaFoto) {
+        var archivoFoto = cajaFoto.querySelector("[data-foto-archivo]");
+        var vista = cajaFoto.querySelector("[data-foto-vista]");
+        var sinFoto = cajaFoto.querySelector("[data-foto-sin]");
+        var ayudaFoto = cajaFoto.querySelector("[data-foto-ayuda]");
+        var textoBoton = cajaFoto.querySelector("[data-foto-texto]");
+        var quitar = cajaFoto.querySelector("[data-foto-quitar]");
+        var original = vista.getAttribute("src");
+        var mostrar = function (url) {
+            vista.hidden = !url; sinFoto.hidden = !!url;
+            if (url) vista.src = url; else vista.removeAttribute("src");
+        };
+        if (quitar) quitar.addEventListener("change", function () {
+            if (quitar.checked) { archivoFoto.value = ""; mostrar(null); }
+            else mostrar(original);
+        });
+        archivoFoto.addEventListener("change", function () {
+            var f = archivoFoto.files && archivoFoto.files[0];
+            if (!f) return;
+            if (!/^image\/(jpeg|png|webp)$/.test(f.type)) {
+                ayudaFoto.textContent = "Ese archivo no es una foto. Elija una foto JPG, PNG o WEBP.";
+                ayudaFoto.classList.add("text-danger"); archivoFoto.value = ""; return;
+            }
+            ayudaFoto.classList.remove("text-danger");
+            if (quitar) quitar.checked = false;
+            var url = URL.createObjectURL(f);
+            mostrar(url);
+            textoBoton.textContent = "Cambiar foto";
+            var img = new Image();
+            img.onload = function () {
+                var max = 1400, escala = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                if (escala === 1 && f.size < 1.5 * 1024 * 1024) { ayudaFoto.textContent = "Foto lista: se guarda al tocar «Guardar»."; return; }
+                var lienzo = document.createElement("canvas");
+                lienzo.width = Math.round(img.naturalWidth * escala); lienzo.height = Math.round(img.naturalHeight * escala);
+                lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+                lienzo.toBlob(function (blob) {
+                    if (!blob || typeof DataTransfer === "undefined") return;
+                    var dt = new DataTransfer();
+                    dt.items.add(new File([blob], "foto.jpg", { type: "image/jpeg" }));
+                    archivoFoto.files = dt.files;
+                    ayudaFoto.textContent = "Foto lista (" + Math.max(1, Math.round(blob.size / 1024)) + " KB): se guarda al tocar «Guardar».";
+                }, "image/jpeg", 0.85);
+            };
+            img.src = url;
+        });
+    }
+
     // Evitar el doble clic: al enviar un formulario que guarda algo, el botón se desactiva y dice «Un momento…».
     // (Si un confirm() o la validación cancelan el envío, el evento llega ya cancelado y no se toca nada.)
     document.addEventListener("submit", function (e) {

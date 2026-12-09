@@ -103,7 +103,7 @@ Flujo: **Navegador → Controller → Service/Repositorio (Data) → PostgreSQL*
 | Inicio | Menú y resumen: ingresos del mes, saldo pendiente, vestidos por devolver, reservas e inventario. |
 | Clientes y empleados | Listar, buscar, registrar, editar, ver detalle y eliminar. Solo se elimina si no tiene alquileres; si tiene, se informa y se sugiere desactivarlo. |
 | Catálogos | Categorías, tallas y colores. Se eliminan solo si ningún vestido los usa. |
-| Vestidos | Listar, buscar, filtrar por categoría, talla, color y estado, registrar, editar, ficha con historial, y consultar disponibilidad por fechas. |
+| Vestidos | Listar, buscar, filtrar por categoría, talla, color y estado, registrar, editar, ficha con historial, y consultar disponibilidad por fechas. Cada vestido puede tener una **foto** (JPG, PNG o WEBP): el navegador la achica antes de subirla y se guarda en `wwwroot/img/vestidos/<id>.jpg`, sin cambiar las tablas de la base. |
 | Alquileres | Cliente y empleado activos, uno o más vestidos con fechas, precio, descuento y garantía, guardados en **una transacción**. Estados: RESERVADO → ENTREGADO → FINALIZADO, o CANCELADO. |
 | Pagos | ANTICIPO, ALQUILER, GARANTIA, MULTA y DEVOLUCION_GARANTIA, con método y referencia. No permite cobrar ni devolver de más. |
 | Devoluciones | Una por vestido entregado: fecha, estado (BUENO, MANCHADO o DANADO) y multas. El vestido pasa a DEVUELTO y el alquiler se finaliza cuando vuelven todos. |

@@ -4,12 +4,13 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Npgsql;
 using TiendaVestidos.Data;
 using TiendaVestidos.Models;
+using TiendaVestidos.Services;
 
 namespace TiendaVestidos.Controllers;
 
 [Authorize(Roles = Roles.Personal)]
 public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio catalogos,
-    AlquilerRepositorio alquileres, MantenimientoRepositorio mantenimientos) : BaseController
+    AlquilerRepositorio alquileres, MantenimientoRepositorio mantenimientos, FotosVestido fotos) : BaseController
 {
     // Listado con búsqueda y filtros por categoría, talla, color y estado.
     public async Task<IActionResult> Index(FiltroVestido filtro)
@@ -52,8 +53,8 @@ public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio cata
 
     [Authorize(Roles = Roles.Admin)]
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Vestido vestido)
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(FotosVestido.TamanoMaximo + 1024 * 1024)]
+    public async Task<IActionResult> Create(Vestido vestido, IFormFile? foto)
     {
         vestido.Estado = Estados.Vestido.Operativo;   // una prenda nueva entra operativa
         if (string.IsNullOrWhiteSpace(vestido.Codigo))   // si lo dejaron vacío, se pone el siguiente libre
@@ -67,6 +68,11 @@ public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio cata
         try
         {
             var id = await repo.CrearAsync(vestido);
+            if (foto is not null && await fotos.GuardarAsync(id, foto) is string errorFoto)
+            {
+                Aviso($"{vestido.Nombre.Trim()} quedó registrado, pero la foto no se guardó: {errorFoto} Puede subirla con «Editar».");
+                return RedirectToAction(nameof(Details), new { id });
+            }
             Exito($"{vestido.Nombre.Trim()} quedó registrado (código {vestido.Codigo.ToUpperInvariant()}).");
             return RedirectToAction(nameof(Details), new { id });
         }
@@ -92,8 +98,8 @@ public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio cata
 
     [Authorize(Roles = Roles.Admin)]
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Vestido vestido)
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(FotosVestido.TamanoMaximo + 1024 * 1024)]
+    public async Task<IActionResult> Edit(int id, Vestido vestido, IFormFile? foto, bool quitarFoto)
     {
         if (id != vestido.IdVestido) return BadRequest();
         var actual = await repo.ObtenerAsync(id);
@@ -114,7 +120,16 @@ public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio cata
         try
         {
             await repo.ActualizarAsync(vestido);
-            Exito("Cambios guardados.");
+            if (foto is not null)
+            {
+                if (await fotos.GuardarAsync(id, foto) is string errorFoto)
+                {
+                    Aviso($"Los datos se guardaron, pero la foto no: {errorFoto}");
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+            }
+            else if (quitarFoto) fotos.Quitar(id);
+            Exito(foto is not null ? "Cambios y foto guardados." : quitarFoto ? "Cambios guardados; se quitó la foto." : "Cambios guardados.");
             return RedirectToAction(nameof(Details), new { id });
         }
         catch (PostgresException ex) when (ex.SqlState == ErroresBaseDatos.ValorDuplicado)
@@ -148,6 +163,7 @@ public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio cata
         try
         {
             await repo.EliminarAsync(id);
+            fotos.Quitar(id);
             Exito("Vestido eliminado.");
             return RedirectToAction(nameof(Index));
         }
