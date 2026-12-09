@@ -16,13 +16,16 @@
 </form>
 <div class="row g-3">
     <div class="col-lg-5">
-        <div class="card cifra destacada mb-3"><div class="card-body">
+        <div class="card cifra destacada h-100"><div class="card-body d-flex flex-column justify-content-center">
             <div class="valor">@Model.Total.Bs()</div>
             <div class="etiqueta">Ingresos del @Model.Desde.Fecha() al @Model.Hasta.Fecha()</div>
         </div></div>
-        <div class="card">
+    </div>
+    <div class="col-lg-7">
+        <div class="card h-100">
             <div class="card-header">Por método de pago</div>
-            <table class="table mb-0">
+            <div class="table-responsive">
+            <table class="table table-sm mb-0">
                 <thead><tr><th>Método</th><th class="num">Anticipos</th><th class="num">Alquiler</th><th class="num">Total</th></tr></thead>
                 <tbody>
                 @foreach (var m in Model.PorMetodo)
@@ -31,10 +34,11 @@
                 }
                 </tbody>
             </table>
+            </div>
             @if (Model.PorMetodo.Count == 0) { <p class="vacio">Sin ingresos en el intervalo.</p> }
         </div>
     </div>
-    <div class="col-lg-7">
+    <div class="col-12">
         <div class="card">
             <div class="card-header">Pagos incluidos (@Model.Pagos.Count)</div>
             <div class="table-responsive">

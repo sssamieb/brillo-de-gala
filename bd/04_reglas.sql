@@ -90,4 +90,13 @@ SELECT 20, MIN(d.fecha_inicio) + TIME '10:05', SUM(d.garantia), 'EFECTIVO', 'GAR
 FROM detalle_alquiler d WHERE d.id_alquiler = 20
   AND NOT EXISTS (SELECT 1 FROM pago WHERE id_alquiler = 20 AND concepto = 'GARANTIA');
 
+-- 3) Al mover las fechas, algunos arreglos pendientes ya empezaron: esos vestidos quedan EN MANTENIMIENTO
+--    (la misma regla que aplica el sistema al guardar un arreglo). Los dados de baja no se tocan.
+UPDATE vestido v SET estado = CASE
+        WHEN EXISTS (SELECT 1 FROM mantenimiento m
+                     WHERE m.id_vestido = v.id_vestido AND m.estado IN ('PENDIENTE', 'EN_PROCESO')
+                       AND m.fecha_inicio <= CURRENT_DATE)
+        THEN 'MANTENIMIENTO' ELSE 'OPERATIVO' END
+WHERE v.estado <> 'BAJA';
+
 COMMIT;

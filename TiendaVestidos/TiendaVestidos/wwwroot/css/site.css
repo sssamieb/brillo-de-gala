@@ -1243,6 +1243,7 @@ p, .sub {
     font-family: var(--serif);
     font-size: 1.2rem;
     font-weight: 600;
+    font-variant-numeric: lining-nums;   /* números parejos (CI, teléfono) aunque sea Cormorant */
     padding: .85rem 1.25rem;
 }
 
@@ -2471,6 +2472,11 @@ a.cifra:hover {
 
 .card.cifra.destacada .etiqueta {
     color: var(--noche-gris);
+}
+
+/* La cifra va en blanco: sin esto toma el color de texto de la tarjeta y no se ve sobre el azul */
+.card.cifra.destacada .valor {
+    color: #fff;
 }
 
 .barras {
