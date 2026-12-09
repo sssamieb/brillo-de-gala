@@ -133,6 +133,7 @@ Flujo: **Navegador → Controller → Service/Repositorio (Data) → PostgreSQL*
 - **Se cobra por día**: el precio del vestido es por día y el detalle guarda el total (precio por día × días). Lo lleva el viernes y lo devuelve el sábado es 1 día.
 - **Un día libre para lavar** entre dos alquileres del mismo vestido.
 - **Entrega**: desde el día anterior al inicio y con el alquiler pagado y la garantía cobrada. Solo el administrador puede entregar sin cobrar.
+- **Garantía devuelta antes de entregar**: se permite (corrige un cobro equivocado), pero la garantía vuelve a quedar pendiente: hay que cobrarla otra vez (hasta lo exigido menos lo que hay en caja) para entregar.
 - **Reservas que nadie retiró**: aparecen en «Hoy» como «No vinieron a retirar», con el botón para cancelarlas.
 - **Cancelar sin llevarse el vestido**: se le devuelve lo pagado y la garantía («Devolver al cliente»).
 - **Al terminar**: la garantía paga lo que se deba (saldo y multas) y se devuelve el resto. Un alquiler FINALIZADO que todavía debe se marca «Con deuda» y aparece en Reportes › Pagos y saldos › Terminados con deuda.
