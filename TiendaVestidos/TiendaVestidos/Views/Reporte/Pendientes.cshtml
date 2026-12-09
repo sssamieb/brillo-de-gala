@@ -1,0 +1,25 @@
+@model List<PendienteDevolucion>
+@{ ViewData["Title"] = "Pendientes de devolución"; }
+<div class="encabezado"><div><h1>Vestidos entregados pendientes de devolución</h1>
+<p class="sub">@Model.Count.Contar("vestido", "vestidos") fuera de la tienda · @Model.Count(p => p.DiasRetraso > 0) con retraso.</p></div></div>
+<div class="tabla"><div class="table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Alquiler</th><th>Cliente</th><th>Teléfono</th><th>Vestido</th><th>Entregado para</th><th>Fecha prevista</th><th class="num">Retraso</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr class="@(p.DiasRetraso > 0 ? "table-danger" : "")">
+                <td><a asp-controller="Alquiler" asp-action="Details" asp-route-id="@p.IdAlquiler">N.º @p.IdAlquiler</a></td>
+                <td>@p.Cliente</td>
+                <td>@p.Telefono</td>
+                <td>@p.CodigoVestido <span class="small text-muted">@p.NombreVestido</span></td>
+                <td class="small">@p.FechaInicio.Fecha()</td>
+                <td class="fw-semibold">@p.FechaPrevista.Fecha()</td>
+                <td class="num">@(p.DiasRetraso > 0 ? p.DiasRetraso.Contar("día", "días") : "a tiempo")</td>
+                <td class="text-end"><a class="btn btn-sm btn-primary" asp-controller="Devolucion" asp-action="Create" asp-route-idDetalle="@p.IdDetalle">Registrar devolución</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    @if (Model.Count == 0) { <p class="vacio">No hay vestidos pendientes de devolución.</p> }
+</div></div>

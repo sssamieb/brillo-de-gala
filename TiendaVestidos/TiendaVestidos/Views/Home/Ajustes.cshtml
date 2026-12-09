@@ -1,0 +1,82 @@
+@using TiendaVestidos.Data
+@model ResumenAjustes
+@{
+    ViewData["Title"] = "Ajustes";
+    var r = Model!;
+}
+<div class="encabezado">
+    <div>
+        <h1>Ajustes</h1>
+        <p class="sub">Lo que se cambia de vez en cuando. Toque una fila para entrar.</p>
+    </div>
+</div>
+
+<div class="ajustes-grupos">
+    <section class="ajustes-grupo" aria-labelledby="gPersonas">
+        <h2 id="gPersonas">Personas</h2>
+        <a class="ajuste-fila" asp-controller="Usuario" asp-action="Index">
+            <span class="ajuste-ico">@Html.Ico("users")</span>
+            <span class="ajuste-texto">
+                <strong>Usuarios</strong>
+                <span>Clientes y personal que entran al sistema. Agregar empleados, darles acceso, contraseñas nuevas y bloqueos.</span>
+            </span>
+            <span class="ajuste-dato">@r.CuentasClientes.Contar("cliente", "clientes")<small>@r.EmpleadosActivos.Contar("del personal", "del personal")@(r.CuentasBloqueadas > 0 ? $" · {r.CuentasBloqueadas.Contar("bloqueado", "bloqueados")}" : "")</small></span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+    </section>
+
+    <section class="ajustes-grupo" aria-labelledby="gVestidos">
+        <h2 id="gVestidos">Cómo se ordenan los vestidos</h2>
+        <a class="ajuste-fila" asp-controller="Catalogo" asp-action="Index" asp-route-tipo="Categoria">
+            <span class="ajuste-ico">@Html.Ico("tags")</span>
+            <span class="ajuste-texto">
+                <strong>Categorías</strong>
+                <span class="ajuste-muestras">
+                    @foreach (var c in r.Categorias.Take(6)) { <span class="muestra-texto">@c</span> }
+                    @if (r.Categorias.Count > 6) { <span class="muestra-mas">y @(r.Categorias.Count - 6) más</span> }
+                </span>
+            </span>
+            <span class="ajuste-dato">@r.Categorias.Count</span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+        <a class="ajuste-fila" asp-controller="Catalogo" asp-action="Index" asp-route-tipo="Talla">
+            <span class="ajuste-ico">@Html.Ico("ruler")</span>
+            <span class="ajuste-texto">
+                <strong>Tallas</strong>
+                <span class="ajuste-muestras">
+                    @foreach (var t in r.Tallas.Take(10)) { <span class="muestra-talla">@t</span> }
+                    @if (r.Tallas.Count > 10) { <span class="muestra-mas">y @(r.Tallas.Count - 10) más</span> }
+                </span>
+            </span>
+            <span class="ajuste-dato">@r.Tallas.Count</span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+        <a class="ajuste-fila" asp-controller="Catalogo" asp-action="Index" asp-route-tipo="Color">
+            <span class="ajuste-ico">@Html.Ico("palette")</span>
+            <span class="ajuste-texto">
+                <strong>Colores</strong>
+                <span class="ajuste-muestras">
+                    @foreach (var c in r.Colores)
+                    {
+                        var tono = ColoresVestido.De(c);
+                        <span class="muestra-color" style="--tono: @tono.Hex" title="@c"><span class="visually-hidden">@c</span></span>
+                    }
+                </span>
+            </span>
+            <span class="ajuste-dato">@r.Colores.Count</span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+    </section>
+
+    <section class="ajustes-grupo" aria-labelledby="gCuenta">
+        <h2 id="gCuenta">Mi cuenta</h2>
+        <a class="ajuste-fila" asp-controller="Perfil" asp-action="Index">
+            <span class="avatar">@User.Iniciales()</span>
+            <span class="ajuste-texto">
+                <strong>Mi perfil</strong>
+                <span>@User.NombrePersona() · entra como «@User.Identity?.Name». Teléfono, contraseña y modo oscuro.</span>
+            </span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+    </section>
+</div>

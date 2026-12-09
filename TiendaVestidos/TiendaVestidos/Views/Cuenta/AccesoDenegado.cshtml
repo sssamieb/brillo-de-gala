@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Sin permiso";
+    if (User.IsInRole(Roles.Cliente)) Layout = "_LayoutPortal";
+    else if (User.Identity?.IsAuthenticated != true) Layout = "_LayoutCuenta";
+}
+<div class="panel vacio" style="max-width: 36rem; margin: 2rem auto">
+    @Html.Ico("lock")
+    <h1 class="h2">Esta página no es para su cuenta</h1>
+    <p>Su rol no tiene permiso para abrirla. Si cree que debería, pida al administrador que revise su cuenta.</p>
+    <a class="btn btn-primary mt-2" asp-controller="Home" asp-action="Index">Ir al inicio</a>
+</div>

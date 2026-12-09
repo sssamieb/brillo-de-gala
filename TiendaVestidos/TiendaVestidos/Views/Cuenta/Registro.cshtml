@@ -1,0 +1,69 @@
+@model RegistroCliente
+@{
+    ViewData["Title"] = "Crear cuenta";
+    Layout = "_LayoutCuenta";
+    ViewData["SinFranjaMovil"] = true;
+}
+<section class="tarjeta-cuenta ancha" aria-labelledby="titulo">
+    <h1 id="titulo">Crear una cuenta</h1>
+    <p class="sub">Vea sus alquileres, lo que debe y qué vestidos están libres. Si ya alquiló antes, use el mismo CI y su nombre como lo dio en la tienda.</p>
+
+    <partial name="_Errores" />
+
+    <form asp-action="Registro" method="post" novalidate>
+        <div class="row g-2">
+            <div class="col-6">
+                <label asp-for="Nombres" class="form-label">Nombres *</label>
+                <input asp-for="Nombres" class="form-control" autocomplete="given-name" />
+                <span asp-validation-for="Nombres"></span>
+            </div>
+            <div class="col-6">
+                <label asp-for="Apellidos" class="form-label">Apellidos *</label>
+                <input asp-for="Apellidos" class="form-control" autocomplete="family-name" />
+                <span asp-validation-for="Apellidos"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Ci" class="form-label">CI *</label>
+                <input asp-for="Ci" class="form-control" inputmode="numeric" />
+                <span asp-validation-for="Ci"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Telefono" class="form-label">Teléfono</label>
+                <input asp-for="Telefono" class="form-control" type="tel" autocomplete="tel" />
+                <span asp-validation-for="Telefono"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Correo" class="form-label">Correo</label>
+                <input asp-for="Correo" class="form-control" type="email" autocomplete="email" />
+                <span asp-validation-for="Correo"></span>
+            </div>
+
+
+            <div class="col-md-4">
+                <label asp-for="NombreUsuario" class="form-label">Nombre de usuario *</label>
+                <input asp-for="NombreUsuario" class="form-control" autocomplete="username" aria-describedby="ayudaUsuario" spellcheck="false" autocapitalize="none" />
+                <div id="ayudaUsuario" class="form-text">Elija el que quiera: de 4 a 30 letras o números, sin espacios.</div>
+                <span asp-validation-for="NombreUsuario"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Clave" class="form-label">Contraseña *</label>
+                <div class="campo-icono">
+                    <input asp-for="Clave" class="form-control" autocomplete="new-password" aria-describedby="ayudaClave" />
+                    <button type="button" class="btn-icono ver-clave" data-ver-clave="Clave" aria-label="Mostrar contraseña" aria-pressed="false">@Html.Ico("eye")</button>
+                </div>
+                <div id="ayudaClave" class="form-text">Al menos 8 caracteres.</div>
+                <span asp-validation-for="Clave"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="ClaveRepetida" class="form-label">Repetir *</label>
+                <input asp-for="ClaveRepetida" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="ClaveRepetida"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 mt-3">Crear mi cuenta</button>
+    </form>
+
+    <p class="pie">¿Ya tiene una cuenta?<a asp-action="Login">Iniciar sesión</a></p>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

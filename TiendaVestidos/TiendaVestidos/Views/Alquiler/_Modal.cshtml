@@ -1,0 +1,115 @@
+@model Alquiler
+@* Ficha del alquiler en una ventana: lo esencial y los botones del momento. El detalle completo sigue en su página. *@
+@{
+    var r = (ResumenCuenta)ViewBag.Resumen;
+    var pagos = (List<Pago>)ViewBag.Pagos;
+    var reservado = Model.Estado == Estados.Alquiler.Reservado;
+    var cancelado = Model.Estado == Estados.Alquiler.Cancelado;
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var porDevolver = Model.Detalles.Where(d => d.Estado == Estados.Detalle.Entregado && d.Devolucion is null).ToList();
+    var falta = r.SaldoAlquiler + r.GarantiaPorCobrar + r.MultasPendientes;
+}
+<div class="modal-body">
+    <div class="ficha-alquiler">
+        <header class="ficha-cabeza">
+            <span class="avatar grande">@Html.Ico("calendar-days")</span>
+            <div class="ficha-quien">
+                <h2 id="fichaTitulo">Alquiler N.º @Model.IdAlquiler</h2>
+                <p>
+                    <a asp-controller="Cliente" asp-action="Details" asp-route-id="@Model.IdCliente" data-ficha="@Url.Action("Details", "Cliente", new { id = Model.IdCliente })">@Model.Cliente</a>
+                    <partial name="_Badge" model="Model.Estado" />
+                </p>
+            </div>
+        </header>
+
+        <ul class="ficha-contacto">
+            <li>@Html.Ico("calendar-check")<span>Lo lleva el <strong>@Model.FechaInicio.Fecha()</strong></span></li>
+            <li>@Html.Ico("undo-2")<span>Lo devuelve el <strong>@Model.FechaFin.Fecha()</strong></span></li>
+            <li>@Html.Ico("user")<span>Lo registró @Model.Empleado el @DateOnly.FromDateTime(Model.FechaRegistro).Fecha()</span></li>
+            @if (!string.IsNullOrWhiteSpace(Model.Observaciones))
+            {
+                <li class="ancho">@Html.Ico("pencil")<span>@Model.Observaciones</span></li>
+            }
+        </ul>
+
+        @if (!cancelado)
+        {
+            <div class="ficha-numeros">
+                <div><strong>@r.TotalAlquiler.Bs()</strong><span>total del alquiler</span></div>
+                <div><strong>@r.PagadoAlquiler.Bs()</strong><span>ya pagó</span></div>
+                <div class="@(falta > 0 ? "debe" : "")"><strong>@(falta > 0 ? falta.Bs() : "Nada")</strong><span>@(falta > 0 ? "falta cobrar" : "falta cobrar: está al día")</span></div>
+            </div>
+            @if (falta > 0)
+            {
+                <p class="ficha-desglose">
+                    @if (r.SaldoAlquiler > 0) { <span>Alquiler: @r.SaldoAlquiler.Bs()</span> }
+                    @if (r.GarantiaPorCobrar > 0) { <span>Garantía: @r.GarantiaPorCobrar.Bs()</span> }
+                    @if (r.MultasPendientes > 0) { <span>Multas: @r.MultasPendientes.Bs()</span> }
+                </p>
+            }
+            @if (r.GarantiaEnCaja > 0)
+            {
+                <p class="ficha-desglose">La tienda guarda @r.GarantiaEnCaja.Bs() de garantía@(Model.Estado == Estados.Alquiler.Finalizado ? " para devolverle." : ".")</p>
+            }
+        }
+
+        <h3 class="ficha-sub">Vestidos</h3>
+        <ul class="ficha-alquileres">
+            @foreach (var d in Model.Detalles)
+            {
+                var tarde = d.Estado == Estados.Detalle.Entregado && d.Devolucion is null && d.FechaFin < hoy;
+                <li>
+                    <a asp-controller="Vestido" asp-action="Details" asp-route-id="@d.IdVestido" data-ficha="@Url.Action("Details", "Vestido", new { id = d.IdVestido })">
+                        <span class="fa-num">@Html.Ico("vestido")</span>
+                        <span class="fa-texto">
+                            <strong>@d.NombreVestido</strong>
+                            <span>
+                                @if (d.Devolucion is { } dv)
+                                {
+                                    <text>Volvió el @dv.FechaDevolucion.Fecha() · @Estados.Texto(dv.EstadoVestido)@(dv.TotalMulta > 0 ? $" · multa {dv.TotalMulta.Bs()}" : "")</text>
+                                }
+                                else if (tarde) { <span class="text-danger">Debía volver el @d.FechaFin.Fecha()</span> }
+                                else { <text>@d.Dias.Contar("día", "días")@(d.Descuento > 0 ? $" · descuento {d.Descuento.Bs()}" : "")</text> }
+                            </span>
+                        </span>
+                        <span class="fa-total">@d.Subtotal.Bs()</span>
+                        <partial name="_Badge" model="d.Estado" />
+                    </a>
+                </li>
+            }
+        </ul>
+
+        @if (pagos.Count > 0)
+        {
+            <h3 class="ficha-sub">Pagos</h3>
+            <ul class="ficha-pagos">
+                @foreach (var p in pagos)
+                {
+                    var sale = p.Concepto == Estados.Pago.DevolucionGarantia;
+                    <li>
+                        <span>@DateOnly.FromDateTime(p.FechaPago).Fecha()</span>
+                        <span>@Estados.Texto(p.Concepto) · @Estados.Texto(p.MetodoPago)</span>
+                        <strong class="@(sale ? "text-danger" : "")">@(sale ? "− " : "")@p.Monto.Bs()</strong>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+<div class="modal-footer">
+    @if (reservado)
+    {
+        <form method="post" asp-controller="Alquiler" asp-action="Entregar" asp-route-id="@Model.IdAlquiler">
+            <button class="btn btn-primary">@Html.Ico("package-check") Entregar vestidos</button>
+        </form>
+    }
+    @foreach (var d in porDevolver)
+    {
+        <a class="btn btn-primary" asp-controller="Devolucion" asp-action="Create" asp-route-idDetalle="@d.IdDetalle">@Html.Ico("undo-2") Recibir @(porDevolver.Count > 1 ? d.NombreVestido : "el vestido")</a>
+    }
+    @if (!cancelado && falta > 0)
+    {
+        <a class="btn btn-outline-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler">@Html.Ico("banknote") Cobrar</a>
+    }
+    <a class="btn btn-outline-secondary ms-auto" asp-controller="Alquiler" asp-action="Details" asp-route-id="@Model.IdAlquiler">Ver todo el detalle</a>
+</div>

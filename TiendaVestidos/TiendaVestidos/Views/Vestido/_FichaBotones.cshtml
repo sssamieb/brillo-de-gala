@@ -1,0 +1,15 @@
+@model Vestido
+@{
+    var inicio = (DateOnly?)ViewBag.Inicio;
+    var fin = (DateOnly?)ViewBag.Fin;
+}
+@if (Model.Estado != Estados.Vestido.Baja)
+{
+    <a class="btn btn-primary" asp-controller="Alquiler" asp-action="Create" asp-route-idVestido="@Model.IdVestido" asp-route-inicio="@inicio?.Iso()" asp-route-fin="@fin?.Iso()">@Html.Ico("plus") Alquilar este vestido</a>
+    <a class="btn btn-outline-secondary" asp-controller="Mantenimiento" asp-action="Create" asp-route-idVestido="@Model.IdVestido">@Html.Ico("wrench") Mandar a arreglo</a>
+}
+@if (User.EsAdmin())
+{
+    <a class="btn btn-outline-secondary" asp-controller="Vestido" asp-action="Edit" asp-route-id="@Model.IdVestido">@Html.Ico("pencil") Editar datos</a>
+    <a class="btn btn-outline-danger ms-auto" asp-controller="Vestido" asp-action="Delete" asp-route-id="@Model.IdVestido">@Html.Ico("trash-2") Eliminar</a>
+}

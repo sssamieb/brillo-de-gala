@@ -1,0 +1,52 @@
+@model List<Catalogo>
+@using Microsoft.AspNetCore.Routing
+@{
+    var info = (InfoCatalogo)ViewBag.Info;
+    ViewData["Title"] = info.Plural;
+}
+<div class="encabezado">
+    <div><h1>@info.Plural</h1><p class="sub">Sirve para ordenar y buscar los vestidos · @Model.Count.Contar("opción", "opciones")@(info.Tipo == TipoCatalogo.Talla ? ", de la más chica a la más grande" : ", en orden alfabético").</p></div>
+    <a class="btn btn-primary" asp-action="Create" asp-route-tipo="@info.Tipo">@Html.Ico("plus") Agregar @info.Singular</a>
+</div>
+
+<ul class="nav nav-pills flex-wrap gap-1 mb-3">
+    @foreach (var t in InfoCatalogo.Todos.Values)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(t.Tipo == info.Tipo ? "active" : "")" asp-action="Index" asp-route-tipo="@t.Tipo">@t.Plural</a>
+        </li>
+    }
+</ul>
+
+<div class="tabla"><div class="table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Nombre</th>@if (info.TieneDescripcion) { <th class="d-none d-md-table-cell">Descripción</th> }<th>Vestidos que la usan</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td class="fw-semibold">
+                    @if (info.Tipo == TipoCatalogo.Color)
+                    {
+                        <span class="muestra-color me-2 align-middle d-inline-block" style="--tono: @ColoresVestido.De(c.Nombre).Hex" aria-hidden="true"></span>
+                    }
+                    @c.Nombre
+                </td>
+                @if (info.TieneDescripcion) { <td class="small d-none d-md-table-cell">@c.Descripcion</td> }
+                <td>
+                    @if (c.Vestidos > 0) { <a href="@Url.Action("Index", "Vestido", new RouteValueDictionary { ["Id" + info.Tipo] = c.Id })">Ver @c.Vestidos.Contar("vestido", "vestidos")</a> } else { <span class="text-muted">Ninguno</span> }
+                </td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-tipo="@info.Tipo" asp-route-id="@c.Id">Editar</a>
+                    <form method="post" asp-action="Delete" asp-route-tipo="@info.Tipo" asp-route-id="@c.Id" class="d-inline"
+                          onsubmit="return confirm('¿Eliminar «@c.Nombre»?');">
+                        <button class="btn btn-sm btn-outline-danger" disabled="@(c.Vestidos > 0)"
+                                title="@(c.Vestidos > 0 ? "No se puede eliminar: la usan vestidos" : "Eliminar")">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+<p class="small text-muted mt-2">Solo se puede eliminar si ningún vestido la usa.</p>

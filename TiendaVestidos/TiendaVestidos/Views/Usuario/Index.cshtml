@@ -1,0 +1,104 @@
+@using System.Security.Claims
+@using TiendaVestidos.Data
+@using TiendaVestidos.Controllers
+@{
+    ViewData["Title"] = "Usuarios";
+    var ver = (string)ViewBag.Ver;
+    var personal = ver == UsuarioController.VerPersonal;
+    var clientes = (List<Usuario>)ViewBag.Clientes;
+    var equipo = (List<FilaPersonal>)ViewBag.Personal;
+    var q = (string?)ViewBag.Q;
+    var yo = User.Entero(ClaimTypes.NameIdentifier);
+    string Iniciales(string nombre) => string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    var cantidad = personal ? equipo.Count : clientes.Count;
+}
+
+<div class="encabezado">
+    <div>
+        <h1>Usuarios</h1>
+        <p class="sub" data-conteo aria-live="polite">Quiénes entran al sistema. Toque un nombre para ver su ficha.</p>
+    </div>
+    @if (personal) { <a class="btn btn-primary" asp-controller="Empleado" asp-action="Create">@Html.Ico("user-plus") Agregar empleado</a> }
+</div>
+
+<partial name="_ClaveTemporal" />
+<partial name="_Errores" />
+
+<nav class="pestanas-usuarios" aria-label="Tipo de usuario">
+    <a class="@(personal ? "activa" : "")" asp-action="Index" aria-current="@(personal ? "page" : null)">
+        @Html.Ico("id-card")<span>Personal de la tienda</span><span class="pestana-num">@ViewBag.TotalPersonal</span>
+    </a>
+    <a class="@(personal ? "" : "activa")" asp-action="Index" asp-route-ver="@UsuarioController.VerClientes" aria-current="@(personal ? null : "page")">
+        @Html.Ico("users")<span>Clientes</span><span class="pestana-num">@ViewBag.TotalClientes</span>
+    </a>
+</nav>
+
+<form method="get" class="filtros row g-2 align-items-end" data-en-vivo>
+    @if (!personal) { <input type="hidden" name="ver" value="@UsuarioController.VerClientes" /> }
+    <div class="col-sm-7 col-lg-5">
+        <label class="form-label" for="q">Buscar por nombre o usuario</label>
+        <input class="form-control" id="q" name="q" type="search" autocomplete="off" value="@q" placeholder="@(personal ? "Ej.: Laura o lvargas…" : "Ej.: Gabriela…")" />
+    </div>
+    <div class="col-auto"><button class="btn btn-primary" data-sin-js>Buscar</button></div>
+</form>
+
+<div data-resultados>
+@if (!personal)
+{
+    <p class="ayuda-pestana">Los clientes crean su propia cuenta desde la página de inicio para ver sus alquileres. Aquí se les puede dar una contraseña nueva si la olvidan, o bloquearlos.</p>
+    <ul class="lista-usuarios">
+        <li class="lu-cabeza" aria-hidden="true"><span></span><span>Cliente</span><span>Estado</span><span>Acciones</span></li>
+        @foreach (var u in clientes)
+        {
+            <li>
+                <span class="avatar">@Iniciales(u.Persona)</span>
+                <div class="lu-quien">
+                    <a class="fw-semibold" asp-controller="Cliente" asp-action="Details" asp-route-id="@u.IdCliente" data-ficha="@Url.Action("Details", "Cliente", new { id = u.IdCliente })">@u.Persona</a>
+                    <span>Usuario «@u.NombreUsuario» · entró por última vez: @(u.UltimoIngreso?.Fecha() ?? "nunca")</span>
+                </div>
+                <span class="lu-estado"><partial name="_EstadoCuenta" model="u" /></span>
+                <partial name="_AccionesCuenta" model="u" view-data='new ViewDataDictionary(ViewData) { ["Ver"] = ver }' />
+            </li>
+        }
+    </ul>
+    @if (clientes.Count == 0) { <p class="vacio">@(string.IsNullOrWhiteSpace(q) ? "Todavía ningún cliente creó su cuenta." : "Ningún cliente coincide con la búsqueda.")</p> }
+}
+else
+{
+    <p class="ayuda-pestana">
+        <strong>Empleado:</strong> alquileres, cobros, devoluciones, clientes, vestidos y reportes.
+        <strong>Administrador:</strong> además empleados, usuarios, ajustes y borrar registros.
+    </p>
+    <ul class="lista-usuarios">
+        <li class="lu-cabeza" aria-hidden="true"><span></span><span>Persona</span><span>Acceso</span><span>Acciones</span></li>
+        @foreach (var f in equipo)
+        {
+            var e = f.Empleado; var u = f.Cuenta;
+            <li class="@(e.Activo ? "" : "apagado")">
+                <span class="avatar">@Iniciales(e.NombreCompleto)</span>
+                <div class="lu-quien">
+                    <a class="fw-semibold" asp-controller="Empleado" asp-action="Details" asp-route-id="@e.IdEmpleado" data-ficha="@Url.Action("Details", "Empleado", new { id = e.IdEmpleado })">@e.Nombres @e.Apellidos @(u?.IdUsuario == yo ? "(usted)" : "")</a>
+                    <span>@(e.Cargo ?? "Sin cargo")@(u is null ? "" : $" · usuario «{u.NombreUsuario}»")@(e.Activo ? "" : " · ya no trabaja aquí")</span>
+                </div>
+                @if (u is null)
+                {
+                    <span class="lu-estado"><span class="etiqueta-estado sin-punto tono-secondary">No entra</span></span>
+                    <div class="lu-acciones">
+                        @if (e.Activo) { <a class="btn btn-sm btn-outline-primary" asp-controller="Empleado" asp-action="Edit" asp-route-id="@e.IdEmpleado" fragment="acceso">Darle acceso</a> }
+                    </div>
+                }
+                else
+                {
+                    <span class="lu-estado">
+                        @if (u.Protegido) { <span class="etiqueta-estado sin-punto tono-warning" title="No se puede borrar ni bloquear">@Html.Ico("lock") Superusuario</span> }
+                        else { <span class="etiqueta-estado sin-punto tono-@(u.Rol == Roles.Admin ? "primary" : "info")">@Roles.Texto(u.Rol)</span> }
+                        <partial name="_EstadoCuenta" model="u" />
+                    </span>
+                    <partial name="_AccionesCuenta" model="u" view-data='new ViewDataDictionary(ViewData) { ["Ver"] = ver }' />
+                }
+            </li>
+        }
+    </ul>
+    @if (equipo.Count == 0) { <p class="vacio">Nadie del personal coincide con la búsqueda.</p> }
+}
+</div>

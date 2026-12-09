@@ -1,0 +1,90 @@
+@model Alquiler
+@{
+    ViewData["Title"] = $"Alquiler N.º {Model.IdAlquiler}";
+    var r = (ResumenCuenta?)ViewBag.Resumen;
+    var pagos = (List<Pago>)ViewBag.Pagos;
+}
+<a class="d-inline-flex align-items-center gap-1 mb-3 small fw-semibold" asp-action="Index">@Html.Ico("arrow-left") Mis alquileres</a>
+
+<div class="encabezado">
+    <div>
+        <h1>Alquiler N.º @Model.IdAlquiler <partial name="_Badge" model="Model.Estado" /></h1>
+        <p class="sub">Registrado el @Model.FechaRegistro.Fecha() · atendió @Model.Empleado</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg">
+        <div class="tabla mb-4">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>Vestido</th><th>Fechas</th><th>Estado</th><th class="num">Precio</th><th class="num">Garantía</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Detalles)
+                        {
+                            <tr>
+                                <td><strong>@d.NombreVestido</strong><div class="small text-muted">@d.CodigoVestido</div></td>
+                                <td class="text-nowrap">@d.FechaInicio.Fecha() – @d.FechaFin.Fecha()</td>
+                                <td><partial name="_Badge" model="d.Estado" /></td>
+                                <td class="num">@d.Subtotal.Bs()</td>
+                                <td class="num">@d.Garantia.Bs()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <h2 class="h3">Pagos</h2>
+        @if (pagos.Count == 0)
+        {
+            <div class="panel vacio">Todavía no hay pagos registrados para este alquiler.</div>
+        }
+        else
+        {
+            <div class="tabla">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th class="num">Monto</th></tr></thead>
+                        <tbody>
+                            @foreach (var pg in pagos)
+                            {
+                                <tr>
+                                    <td>@pg.FechaPago.Fecha()</td>
+                                    <td>@Estados.Texto(pg.Concepto)</td>
+                                    <td>@Estados.Texto(pg.MetodoPago)</td>
+                                    <td class="num">@(pg.Concepto == Estados.Pago.DevolucionGarantia ? "− " : "")@pg.Monto.Bs()</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (r is not null)
+    {
+        <aside class="col-lg-auto">
+            <div class="panel columna-lateral">
+                <h2 class="h3 mb-3">Cuentas</h2>
+                <div class="cuentas-caja">
+                    <div class="fila"><span>Total del alquiler</span><span>@r.TotalAlquiler.Bs()</span></div>
+                    <div class="fila"><span>Pagado</span><span>@r.PagadoAlquiler.Bs()</span></div>
+                    <div class="fila fw-bold"><span>Falta pagar</span><span class="@(r.SaldoAlquiler > 0 ? "saldo-pendiente" : "saldo-ok")">@r.SaldoAlquiler.Bs()</span></div>
+                    <hr class="my-2" />
+                    <div class="fila"><span>Garantía pedida</span><span>@r.GarantiaExigida.Bs()</span></div>
+                    <div class="fila"><span>Garantía entregada</span><span>@r.GarantiaCobrada.Bs()</span></div>
+                    <div class="fila"><span>Garantía devuelta</span><span>@r.GarantiaDevuelta.Bs()</span></div>
+                    @if (r.MultasTotal > 0)
+                    {
+                        <hr class="my-2" />
+                        <div class="fila"><span>Multas</span><span>@r.MultasTotal.Bs()</span></div>
+                        <div class="fila"><span>Multas por pagar</span><span class="@(r.MultasPendientes > 0 ? "saldo-pendiente" : "")">@r.MultasPendientes.Bs()</span></div>
+                    }
+                </div>
+                <p class="small text-muted mt-3 mb-0">Los pagos se hacen en la tienda, en efectivo, QR, transferencia o tarjeta.</p>
+            </div>
+        </aside>
+    }
+</div>

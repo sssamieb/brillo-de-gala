@@ -1,0 +1,23 @@
+@model Cliente
+@{ ViewData["Title"] = "Eliminar cliente"; int refs = ViewBag.Referencias; }
+<div class="encabezado"><h1>Eliminar cliente</h1></div>
+<div class="card" style="max-width: 640px"><div class="card-body">
+    <p class="mb-1"><strong>@Model.NombreCompleto</strong> · CI @Model.Ci</p>
+    @if (refs > 0)
+    {
+        <div class="alert alert-warning mt-3 mb-3">
+            No se puede eliminar: el cliente tiene <strong>@refs.Contar("alquiler", "alquileres")</strong> en el historial.
+            Los registros vinculados a operaciones se conservan. Si ya no trabaja con la tienda, márquelo como <em>inactivo</em>.
+        </div>
+        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.IdCliente">Editar y desactivar</a>
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.IdCliente">Volver</a>
+    }
+    else
+    {
+        <p class="text-muted">El cliente no tiene alquileres. ¿Confirma que desea eliminarlo?</p>
+        <form method="post">
+            <button class="btn btn-danger">Sí, eliminar</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        </form>
+    }
+</div></div>

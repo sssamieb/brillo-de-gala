@@ -1,0 +1,26 @@
+@model ReporteHistorial
+@{ ViewData["Title"] = "Historial por cliente"; var clientes = (List<Cliente>)ViewBag.Clientes; }
+<div class="encabezado"><div><h1>Historial de alquileres por cliente</h1></div></div>
+<form method="get" class="filtros row g-2 align-items-end">
+    <div class="col-md-6">
+        <label class="form-label" for="idCliente">Cliente</label>
+        <select class="form-select" id="idCliente" name="idCliente" onchange="this.form.submit()">
+            <option value="">Elija un cliente…</option>
+            @foreach (var c in clientes) { <option value="@c.IdCliente" selected="@(c.IdCliente == Model.IdCliente)">@c.Apellidos, @c.Nombres · CI @c.Ci@(c.Activo ? "" : " (inactivo)")</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary">Consultar</button></div>
+</form>
+@if (Model.Cliente is { } cl)
+{
+    var vigentes = Model.Alquileres.Where(a => a.Estado != Estados.Alquiler.Cancelado).ToList();
+    <div class="row g-3 mb-3">
+        <div class="col-sm-4"><div class="card cifra"><div class="card-body"><div class="valor">@Model.Alquileres.Count</div><div class="etiqueta">alquileres (@vigentes.Count no cancelados)</div></div></div></div>
+        <div class="col-sm-4"><div class="card cifra"><div class="card-body"><div class="valor">@vigentes.Sum(a => a.Total).Bs()</div><div class="etiqueta">importe total alquilado</div></div></div></div>
+        <div class="col-sm-4"><div class="card cifra"><div class="card-body"><div class="valor">@vigentes.Sum(a => a.CantidadVestidos)</div><div class="etiqueta">vestidos alquilados</div></div></div></div>
+    </div>
+    <div class="card">
+        <div class="card-header"><a asp-controller="Cliente" asp-action="Details" asp-route-id="@cl.IdCliente">@cl.NombreCompleto</a> · CI @cl.Ci · @cl.Telefono</div>
+        <partial name="_TablaAlquileres" model="Model.Alquileres" />
+    </div>
+}

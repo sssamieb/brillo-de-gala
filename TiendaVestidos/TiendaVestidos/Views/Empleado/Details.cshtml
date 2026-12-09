@@ -1,0 +1,33 @@
+@model Empleado
+@{ ViewData["Title"] = Model.NombreCompleto; var alquileres = (List<Alquiler>)ViewBag.Alquileres; var cuenta = (Usuario?)ViewBag.Cuenta; }
+<div class="encabezado">
+    <div>
+        <h1>@Model.NombreCompleto</h1>
+        <p class="sub">Empleado · CI @Model.Ci · @(Model.Activo ? "Activo" : "Inactivo")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.IdEmpleado">Editar</a>
+        @if (cuenta is not { Protegido: true }) { <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.IdEmpleado">Eliminar</a> }
+    </div>
+</div>
+<partial name="_ClaveTemporal" />
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card"><div class="card-body">
+            <dl class="ficha mb-0">
+                <dt>Cargo</dt><dd>@(Model.Cargo ?? "—")</dd>
+                <dt>Teléfono</dt><dd>@(Model.Telefono ?? "—")</dd>
+                <dt>Salario</dt><dd>@Model.Salario.Bs()</dd>
+                <dt>Sistema</dt>
+                <dd>@if (cuenta is null) { <span>No entra · <a asp-action="Edit" asp-route-id="@Model.IdEmpleado">darle acceso</a></span> } else { <span>Entra como «@cuenta.NombreUsuario» (@Roles.Texto(cuenta.Rol))</span> }</dd>
+            </dl>
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">Alquileres registrados (@alquileres.Count)</div>
+            <partial name="_TablaAlquileres" model="alquileres" />
+        </div>
+    </div>
+</div>
+<a class="btn btn-link mt-3 px-0" asp-action="Index">← Volver a usuarios</a>

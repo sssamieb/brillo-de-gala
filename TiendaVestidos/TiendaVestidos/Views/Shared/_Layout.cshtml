@@ -1,0 +1,111 @@
+@inject TiendaVestidos.Data.InicioRepositorio Inicio
+@{
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
+    var accion = ViewContext.RouteData.Values["action"]?.ToString();
+    var admin = User.EsAdmin();
+    string Activo(string c, string? a = null) =>
+        controlador == c && (a == null || accion == a) ? "activo" : "";
+    string? Actual(string c, string? a = null) => controlador == c && (a == null || accion == a) ? "page" : null;
+
+    // Contadores del menú. Si la base no responde (página de error), el menú sale sin números.
+    TiendaVestidos.Data.ContadoresMenu? cuenta = null;
+    if (User.EsPersonal())
+    {
+        try { cuenta = await Inicio.ContadoresMenuAsync(); } catch { }
+    }
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | Brillo de Gala</title>
+    <partial name="_Tema" />
+</head>
+<body>
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+
+    <div class="marco">
+        @* Barra lateral: fija en pantallas grandes; en el celular se abre como panel. El menú depende del rol. *@
+        <aside class="offcanvas-lg offcanvas-start lateral" tabindex="-1" id="lateral" aria-label="Menú principal">
+            <div class="lateral-cabeza">
+                <a class="marca con-logo" asp-controller="Home" asp-action="Index">
+                    <partial name="_Logo" model="@("logo-lateral")" />
+                    <span><span class="marca-nombre">Brillo de Gala</span>
+                    <span class="marca-sub">Alquiler de vestidos</span></span>
+                </a>
+                <partial name="_BotonTema" model="@("d-none d-lg-inline-grid")" />
+                <button type="button" class="btn-icono d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#lateral" aria-label="Cerrar menú">@Html.Ico("x")</button>
+            </div>
+
+            <a class="btn lateral-accion" asp-controller="Alquiler" asp-action="Create">@Html.Ico("plus") Nuevo alquiler</a>
+
+            <nav class="lateral-nav" aria-label="Menú">
+                @if (admin)
+                {
+                    <a class="@Activo("Home", "Index")" aria-current="@Actual("Home", "Index")" asp-controller="Home" asp-action="Index">@Html.Ico("layout-dashboard")<span>Inicio</span></a>
+                }
+                <a class="@Activo("Home", "Mostrador")" aria-current="@Actual("Home", "Mostrador")" asp-controller="Home" asp-action="Mostrador">
+                    @Html.Ico("store")<span>Hoy</span>
+                    @if (cuenta?.Hoy > 0) { <span class="insignia" title="Vestidos para entregar o recibir hoy">@cuenta.Hoy</span> }
+                </a>
+                <a class="@Activo("Alquiler")" aria-current="@Actual("Alquiler")" asp-controller="Alquiler" asp-action="Index">@Html.Ico("calendar-days")<span>Alquileres</span></a>
+                <a class="@Activo("Pago")" aria-current="@Actual("Pago")" asp-controller="Pago" asp-action="Index">@Html.Ico("banknote")<span>Cobros</span></a>
+                <a class="@Activo("Devolucion")" aria-current="@Actual("Devolucion")" asp-controller="Devolucion" asp-action="Index">@Html.Ico("undo-2")<span>Devoluciones</span></a>
+                <a class="@(Activo("Vestido") + Activo("Mantenimiento"))" aria-current="@(Actual("Vestido") ?? Actual("Mantenimiento"))" asp-controller="Vestido" asp-action="Index">@Html.Ico("vestido")<span>Vestidos</span></a>
+                <a class="@Activo("Cliente")" aria-current="@Actual("Cliente")" asp-controller="Cliente" asp-action="Index">@Html.Ico("users")<span>Clientes</span></a>
+                <a class="@Activo("Reporte")" aria-current="@Actual("Reporte")" asp-controller="Reporte" asp-action="Index">@Html.Ico("chart-column")<span>Reportes</span></a>
+                @if (admin)
+                {
+                    var enAjustes = controlador is "Empleado" or "Usuario" or "Catalogo" || (controlador == "Home" && accion == "Ajustes");
+                    <a class="@(enAjustes ? "activo" : "")" aria-current="@(enAjustes ? "page" : null)" asp-controller="Home" asp-action="Ajustes">@Html.Ico("sliders-horizontal")<span>Ajustes</span></a>
+                }
+            </nav>
+
+            <div class="lateral-usuario">
+                <a class="quien-fila" asp-controller="Perfil" asp-action="Index" title="Mi perfil" aria-current="@(controlador == "Perfil" ? "page" : null)">
+                    <span class="avatar">@User.Iniciales()</span>
+                    <span class="quien">
+                        <strong>@User.NombrePersona()</strong>
+                        <span>@Roles.Texto(admin ? Roles.Admin : Roles.Empleado)</span>
+                        <span class="quien-ver">Ver mi perfil</span>
+                    </span>
+                    @Html.Ico("chevron-right")
+                </a>
+                <form asp-controller="Cuenta" asp-action="Salir" method="post">
+                    <button type="submit" class="boton-salir">@Html.Ico("log-out") Salir</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="cuerpo">
+            <header class="barra-movil d-lg-none">
+                <button class="btn-icono" type="button" data-bs-toggle="offcanvas" data-bs-target="#lateral" aria-controls="lateral" aria-label="Abrir menú">@Html.Ico("menu")</button>
+                <a class="marca-nombre con-logo" asp-controller="Home" asp-action="Index"><partial name="_Logo" model="@("logo-movil")" /> Brillo de Gala</a>
+                <partial name="_BotonTema" model="@("")" />
+                <a class="boton-nuevo-movil" asp-controller="Alquiler" asp-action="Create" title="Nuevo alquiler">@Html.Ico("plus") Nuevo</a>
+            </header>
+
+            <main id="contenido" class="contenido">
+                <partial name="_Mensajes" />
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+<div class="modal fade" id="modalFicha" tabindex="-1" aria-labelledby="fichaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <button type="button" class="modal-atras" data-ficha-atras hidden>@Html.Ico("arrow-left") Volver</button>
+            <button type="button" class="btn-close modal-cerrar" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <div data-ficha-contenido><div class="modal-body ficha-cargando">Cargando…</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

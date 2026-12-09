@@ -1,0 +1,87 @@
+@model Vestido
+@* Ficha del vestido. Se usa dentro de la ventana (modal) de la lista y en la página de detalle. *@
+@{
+    var alquileres = (List<DetalleAlquiler>)ViewBag.Alquileres;
+    var arreglos = (List<Mantenimiento>)ViewBag.Mantenimientos;
+    var tono = ColoresVestido.De(Model.Color);
+    var vecesAlquilado = alquileres.Count(d => d.Estado != Estados.Alquiler.Cancelado);
+}
+<div class="ficha-vestido">
+    <header class="ficha-cabeza">
+        <span class="muestra-chica @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">@Html.Ico("vestido")</span>
+        <div class="ficha-quien">
+            @if (ViewData["EnPagina"] is true) { <h1 id="fichaTitulo">@Model.Nombre</h1> } else { <h2 id="fichaTitulo">@Model.Nombre</h2> }
+            <p>@Model.Codigo <span class="etiqueta-estado tono-@Model.EstadoHoy.Tono">@Model.EstadoHoy.Texto</span></p>
+        </div>
+    </header>
+
+    <ul class="ficha-contacto">
+        <li>@Html.Ico("tags")<span>@Model.Categoria</span></li>
+        <li>@Html.Ico("vestido")<span>Talla @Model.Talla · @Model.Color</span></li>
+        @if (Model.ProximaReserva is { } prox)
+        {
+            <li>@Html.Ico("calendar-check")<span>Próxima reserva: desde el @prox.Fecha()</span></li>
+        }
+        <li>@Html.Ico("calendar-days")<span>Comprado el @Model.FechaAdquisicion.Fecha()@(Model.PrecioCompra is null ? "" : $" a {Model.PrecioCompra.Bs()}")</span></li>
+        @if (!string.IsNullOrWhiteSpace(Model.Descripcion))
+        {
+            <li class="ancho">@Html.Ico("sparkles")<span>@Model.Descripcion</span></li>
+        }
+    </ul>
+
+    <div class="ficha-numeros">
+        <div><strong>@Model.PrecioAlquiler.Bs()</strong><span>el alquiler</span></div>
+        <div><strong>@Model.Garantia.Bs()</strong><span>de garantía</span></div>
+        <div><strong>@vecesAlquilado</strong><span>@(vecesAlquilado == 1 ? "vez alquilado" : "veces alquilado")</span></div>
+    </div>
+
+    <h3 class="ficha-sub">Alquileres de este vestido</h3>
+    @if (alquileres.Count == 0)
+    {
+        <p class="ficha-vacio">Todavía no se alquiló.</p>
+    }
+    else
+    {
+        <ul class="ficha-alquileres">
+            @foreach (var d in alquileres.OrderByDescending(d => d.FechaInicio))
+            {
+                <li>
+                    <a asp-controller="Alquiler" asp-action="Details" asp-route-id="@d.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = d.IdAlquiler })">
+                        <span class="fa-num">N.º @d.IdAlquiler</span>
+                        <span class="fa-texto">
+                            <strong>@d.FechaInicio.Fecha() – @d.FechaFin.Fecha()</strong>
+                            <span>@(d.Devolucion is { } dv ? $"Volvió el {dv.FechaDevolucion.Fecha()} · {Estados.Texto(dv.EstadoVestido)}" : "Sin devolución")</span>
+                        </span>
+                        <span class="fa-total">@d.Subtotal.Bs()</span>
+                        <partial name="_Badge" model="d.Estado" />
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+
+    <h3 class="ficha-sub">Arreglos</h3>
+    @if (arreglos.Count == 0)
+    {
+        <p class="ficha-vacio">Nunca fue a lavado ni a arreglo.</p>
+    }
+    else
+    {
+        <ul class="ficha-alquileres">
+            @foreach (var m in arreglos.OrderByDescending(m => m.FechaInicio))
+            {
+                <li>
+                    <div class="fila">
+                        <span class="fa-num">@Html.Ico("wrench")</span>
+                        <span class="fa-texto">
+                            <strong>@Estados.Texto(m.Tipo)</strong>
+                            <span>@m.FechaInicio.Fecha() – @(m.FechaFin is null ? "sin terminar" : m.FechaFin.Fecha())</span>
+                        </span>
+                        <span class="fa-total">@m.Costo.Bs()</span>
+                        <partial name="_Badge" model="m.Estado" />
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

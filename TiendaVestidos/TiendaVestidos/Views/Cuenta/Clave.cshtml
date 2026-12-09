@@ -1,0 +1,78 @@
+@model CambioClave
+@{
+    ViewData["Title"] = "Cambiar contraseña";
+    var cliente = User.IsInRole(Roles.Cliente);
+    if (cliente) Layout = "_LayoutPortal";
+    var volverControlador = cliente ? "Portal" : "Perfil";
+    var volverAccion = cliente ? "Cuenta" : "Index";
+    var volverTexto = cliente ? "Mi cuenta" : "Mi perfil";
+}
+<a class="enlace-volver" asp-controller="@volverControlador" asp-action="@volverAccion">@Html.Ico("arrow-left") @volverTexto</a>
+<div class="encabezado">
+    <div>
+        <h1>Cambiar mi contraseña</h1>
+        <p class="sub">Es la que usa para entrar como <strong>@User.Identity?.Name</strong>.</p>
+    </div>
+</div>
+
+<div class="clave-pagina">
+    <form class="panel clave-form" asp-controller="Cuenta" asp-action="Clave" method="post" novalidate data-clave-form>
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+        <div class="mb-4">
+            <label asp-for="Actual" class="form-label"></label>
+            <div class="campo-icono">
+                <input asp-for="Actual" class="form-control" autocomplete="current-password" autofocus />
+                <button type="button" class="btn-icono ver-clave" data-ver-clave="Actual" aria-label="Mostrar contraseña" aria-pressed="false">@Html.Ico("eye")</button>
+            </div>
+            <span asp-validation-for="Actual"></span>
+            <div class="form-text">La que usa hoy para entrar. Si la olvidó, pídale al administrador una nueva.</div>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="Nueva" class="form-label"></label>
+            <div class="campo-icono">
+                <input asp-for="Nueva" class="form-control" autocomplete="new-password" aria-describedby="requisitos" data-clave-nueva />
+                <button type="button" class="btn-icono ver-clave" data-ver-clave="Nueva" aria-label="Mostrar contraseña" aria-pressed="false">@Html.Ico("eye")</button>
+            </div>
+            <span asp-validation-for="Nueva"></span>
+        </div>
+        <div class="clave-fuerza" data-clave-fuerza hidden>
+            <span class="barra"><span></span></span>
+            <span class="texto" aria-live="polite"></span>
+        </div>
+
+        <div class="mb-3 mt-3">
+            <label asp-for="NuevaRepetida" class="form-label"></label>
+            <div class="campo-icono">
+                <input asp-for="NuevaRepetida" class="form-control" autocomplete="new-password" data-clave-repetida />
+                <button type="button" class="btn-icono ver-clave" data-ver-clave="NuevaRepetida" aria-label="Mostrar contraseña" aria-pressed="false">@Html.Ico("eye")</button>
+            </div>
+            <span asp-validation-for="NuevaRepetida"></span>
+        </div>
+
+        <ul class="clave-requisitos" id="requisitos" aria-label="Lo que debe cumplir la contraseña nueva">
+            <li data-req="largo">@Html.Ico("check") Tiene al menos 8 letras o números</li>
+            <li data-req="distinta">@Html.Ico("check") No es igual a la actual</li>
+            <li data-req="iguales">@Html.Ico("check") Las dos contraseñas nuevas son iguales</li>
+        </ul>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">@Html.Ico("lock") Guardar contraseña</button>
+            <a class="btn btn-outline-secondary" asp-controller="@volverControlador" asp-action="@volverAccion">Cancelar</a>
+        </div>
+    </form>
+
+    <aside class="clave-consejos" aria-labelledby="consejosTitulo">
+        <h2 id="consejosTitulo">@Html.Ico("shield-check") Consejos para una buena contraseña</h2>
+        <ul>
+            <li>Use una frase corta que recuerde, por ejemplo <em>vestidoazul2026</em>.</li>
+            <li>Mezcle letras y números; mientras más larga, mejor.</li>
+            <li>No use su CI, su fecha de nacimiento ni su nombre.</li>
+            <li>No se la diga a nadie, ni a sus compañeros.</li>
+        </ul>
+        <p>Al guardar, la sesión sigue abierta: no tiene que volver a entrar.</p>
+    </aside>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

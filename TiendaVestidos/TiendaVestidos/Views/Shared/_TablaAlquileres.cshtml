@@ -1,0 +1,20 @@
+@model List<Alquiler>
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>N.º</th><th>Registro</th><th>Vestidos</th><th>Fechas</th><th class="num">Total</th><th>Estado</th></tr></thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr class="fila-ficha" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">
+                <td><a asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">N.º @a.IdAlquiler</a></td>
+                <td class="small">@a.FechaRegistro.Fecha()</td>
+                <td class="small">@a.Vestidos</td>
+                <td class="small text-nowrap">@a.FechaInicio.Fecha() – @a.FechaFin.Fecha()</td>
+                <td class="num">@a.Total.Bs()</td>
+                <td><partial name="_Badge" model="a.Estado" /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    @if (Model.Count == 0) { <p class="vacio">Sin alquileres registrados.</p> }
+</div>

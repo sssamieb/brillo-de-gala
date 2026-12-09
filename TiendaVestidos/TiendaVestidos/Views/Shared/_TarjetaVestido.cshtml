@@ -1,0 +1,40 @@
+@model Vestido
+@* Tarjeta de un vestido con su color real. Para el personal toda la tarjeta abre la ficha; para el cliente, solo informa.
+   ViewData["Libre"] = true: la página ya dice que están libres, no se repite la etiqueta.
+   ViewData["Inicio"] / ["Fin"]: fechas que se pasan a la ficha para "Alquilar este vestido". *@
+@{
+    var tono = ColoresVestido.De(Model.Color);
+    var personal = User.EsPersonal();
+    var libre = (bool?)ViewData["Libre"] == true;
+    var (estadoTexto, estadoTono) = Model.EstadoHoy;
+    var ficha = Url.Action("Details", "Vestido", new { id = Model.IdVestido, inicio = ViewData["Inicio"], fin = ViewData["Fin"] });
+}
+<article class="vestido-tarjeta @(personal ? "con-enlace" : "") @(Model.Estado == Estados.Vestido.Baja ? "de-baja" : "")">
+    <div class="muestra @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">
+        @if (!libre)
+        {
+            <span class="etiqueta-estado tono-@estadoTono">@estadoTexto</span>
+        }
+        @Html.Ico("vestido")
+        @if (Model.Color is not null) { <span class="color">@Model.Color</span> }
+    </div>
+    <div class="datos">
+        @if (personal)
+        {
+            <a class="nombre stretched-link" href="@ficha" data-ficha="@ficha">@Model.Nombre</a>
+        }
+        else
+        {
+            <span class="nombre">@Model.Nombre</span>
+        }
+        <span class="detalle">@Model.Categoria · Talla @Model.Talla · @Model.Codigo</span>
+        @if (!libre && personal && estadoTono == "success" && Model.ProximaReserva is { } prox)
+        {
+            <span class="detalle reservado">Reservado desde el @prox.ToString("dd/MM")</span>
+        }
+        <div class="precio">
+            <strong>@Model.PrecioAlquiler.Bs() <span>el alquiler</span></strong>
+            <span>Garantía @Model.Garantia.Bs()</span>
+        </div>
+    </div>
+</article>

@@ -1,0 +1,21 @@
+# Compilación y Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Secretos: la contraseña real de PostgreSQL nunca se sube
+postsql.txt
+secrets.json
+appsettings.*.local.json
+
+# Material de la consigna y archivos de trabajo (no son parte del sistema)
+*.docx
+*.pdf
+SC7BBCCDC3_*
+basedatos.txt
+iconejemplo.jpg
+mockups/
+.playwright-mcp/
+__pycache__/

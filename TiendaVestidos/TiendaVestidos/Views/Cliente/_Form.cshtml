@@ -1,0 +1,47 @@
+@model Cliente
+<partial name="_Errores" />
+<form method="post" novalidate class="card"><div class="card-body">
+    <input type="hidden" asp-for="IdCliente" />
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="Ci" class="form-label">CI *</label>
+            <input asp-for="Ci" class="form-control" placeholder="Ej.: 4567891 o 6543210-1B…" />
+            <span asp-validation-for="Ci"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Nombres" class="form-label">Nombres *</label>
+            <input asp-for="Nombres" class="form-control" />
+            <span asp-validation-for="Nombres"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Apellidos" class="form-label">Apellidos *</label>
+            <input asp-for="Apellidos" class="form-control" />
+            <span asp-validation-for="Apellidos"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Telefono" class="form-label">Teléfono</label>
+            <input asp-for="Telefono" class="form-control" type="tel" />
+            <span asp-validation-for="Telefono"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Correo" class="form-label">Correo</label>
+            <input asp-for="Correo" class="form-control" type="email" />
+            <span asp-validation-for="Correo"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Direccion" class="form-label">Dirección</label>
+            <input asp-for="Direccion" class="form-control" />
+            <span asp-validation-for="Direccion"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-check form-switch">
+                <input asp-for="Activo" class="form-check-input" role="switch" />
+                <label asp-for="Activo" class="form-check-label">Cliente activo (puede alquilar)</label>
+            </div>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary">Guardar</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </div>
+</div></form>

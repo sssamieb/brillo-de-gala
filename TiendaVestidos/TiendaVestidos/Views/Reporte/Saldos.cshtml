@@ -1,0 +1,56 @@
+@model List<ResumenCuenta>
+@{ ViewData["Title"] = "Pagos y saldos"; bool solo = ViewBag.SoloPendientes; }
+<div class="encabezado">
+    <div><h1>Pagos y saldos pendientes</h1>
+    <p class="sub">Saldo = subtotales − (anticipos + pagos de alquiler). La garantía y las multas se controlan por separado.</p></div>
+    <div class="btn-group">
+        <a class="btn btn-outline-primary @(solo ? "" : "active")" asp-action="Saldos">Todos</a>
+        <a class="btn btn-outline-primary @(solo ? "active" : "")" asp-action="Saldos" asp-route-soloPendientes="true">Solo con pendientes</a>
+    </div>
+</div>
+<div class="tabla"><div class="table-responsive">
+    <table class="table table-hover table-sm">
+        <thead>
+            <tr><th rowspan="2">Alquiler</th><th rowspan="2">Cliente</th><th rowspan="2">Estado</th>
+                <th colspan="3" class="text-center">Alquiler</th><th colspan="4" class="text-center">Garantía</th><th colspan="2" class="text-center">Multas</th></tr>
+            <tr><th class="num">Total</th><th class="num">Pagado</th><th class="num">Saldo</th>
+                <th class="num">Exigida</th><th class="num">Cobrada</th><th class="num">Devuelta</th><th class="num">En caja</th>
+                <th class="num">Total</th><th class="num">Pendiente</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td><a asp-controller="Alquiler" asp-action="Details" asp-route-id="@r.IdAlquiler">N.º @r.IdAlquiler</a></td>
+                <td>@r.Cliente</td>
+                <td><partial name="_Badge" model="r.Estado" /></td>
+                <td class="num">@r.TotalAlquiler.Bs()</td>
+                <td class="num">@r.PagadoAlquiler.Bs()</td>
+                <td class="num @(r.SaldoAlquiler > 0 ? "saldo-pendiente" : r.SaldoAlquiler < 0 ? "text-warning" : "saldo-ok")">@r.SaldoAlquiler.Bs()</td>
+                <td class="num">@r.GarantiaExigida.Bs()</td>
+                <td class="num">@r.GarantiaCobrada.Bs()</td>
+                <td class="num">@r.GarantiaDevuelta.Bs()</td>
+                <td class="num">@r.GarantiaEnCaja.Bs()</td>
+                <td class="num">@r.MultasTotal.Bs()</td>
+                <td class="num @(r.MultasPendientes > 0 ? "saldo-pendiente" : "")">@r.MultasPendientes.Bs()</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr class="fw-semibold">
+                <td colspan="3" class="text-end">Totales</td>
+                <td class="num">@Model.Sum(r => r.TotalAlquiler).Bs()</td>
+                <td class="num">@Model.Sum(r => r.PagadoAlquiler).Bs()</td>
+                <td class="num">@Model.Sum(r => r.SaldoAlquiler).Bs()</td>
+                <td class="num">@Model.Sum(r => r.GarantiaExigida).Bs()</td>
+                <td class="num">@Model.Sum(r => r.GarantiaCobrada).Bs()</td>
+                <td class="num">@Model.Sum(r => r.GarantiaDevuelta).Bs()</td>
+                <td class="num">@Model.Sum(r => r.GarantiaEnCaja).Bs()</td>
+                <td class="num">@Model.Sum(r => r.MultasTotal).Bs()</td>
+                <td class="num">@Model.Sum(r => r.MultasPendientes).Bs()</td>
+            </tr>
+        </tfoot>
+    </table>
+    @if (Model.Count == 0) { <p class="vacio">No hay alquileres con saldos pendientes.</p> }
+</div></div>
+<p class="small text-muted mt-2">No incluye alquileres cancelados. Un saldo negativo indica un pago de más.</p>

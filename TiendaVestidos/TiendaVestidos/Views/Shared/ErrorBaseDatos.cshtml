@@ -1,0 +1,12 @@
+@model string
+@{ ViewData["Title"] = "Sin conexión con la base de datos"; }
+<div class="card border-danger mx-auto" style="max-width: 640px">
+    <div class="card-body p-4">
+        <h1 class="h3 text-danger">No se pudo acceder a PostgreSQL</h1>
+        <p class="mb-3">@Model</p>
+        <p class="text-muted small mb-0">
+            Revise que el servicio de PostgreSQL esté en ejecución, que exista la base <code>tienda_vestidos</code>
+            y que la cadena de conexión tenga la contraseña en los secretos de usuario (ver README.md).
+        </p>
+    </div>
+</div>

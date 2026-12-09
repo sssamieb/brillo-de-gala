@@ -1,0 +1,87 @@
+@model Devolucion
+@{
+    ViewData["Title"] = "Registrar devolución";
+    var d = (DetalleAlquiler)ViewBag.Detalle;
+    bool enviar = ViewBag.EnviarAMantenimiento;
+}
+<div class="encabezado">
+    <div>
+        <h1>Registrar devolución</h1>
+        <p class="sub">@d.CodigoVestido · @d.NombreVestido · alquiler <a asp-controller="Alquiler" asp-action="Details" asp-route-id="@d.IdAlquiler">N.º @d.IdAlquiler</a></p>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <partial name="_Errores" />
+        <form method="post" novalidate class="card"><div class="card-body">
+            <input type="hidden" asp-for="IdDetalle" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="FechaDevolucion" class="form-label">Fecha de devolución *</label>
+                    <input asp-for="FechaDevolucion" class="form-control" type="date" id="fecha" max="@DateOnly.FromDateTime(DateTime.Today).Iso()" />
+                    <div class="form-text" id="retraso"></div>
+                    <span asp-validation-for="FechaDevolucion"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="EstadoVestido" class="form-label">Estado del vestido *</label>
+                    <select asp-for="EstadoVestido" class="form-select" id="estado">
+                        @foreach (var e in Estados.Devolucion.EstadosVestido) { <option value="@e">@Estados.Texto(e)</option> }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MultaRetraso" class="form-label">Multa por retraso (Bs)</label>
+                    <input asp-for="MultaRetraso" class="form-control" type="number" step="0.01" min="0" />
+                    <span asp-validation-for="MultaRetraso"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MultaDanio" class="form-label">Multa por daño (Bs)</label>
+                    <input asp-for="MultaDanio" class="form-control" type="number" step="0.01" min="0" />
+                    <span asp-validation-for="MultaDanio"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Observaciones" class="form-label">Observaciones</label>
+                    <input asp-for="Observaciones" class="form-control" placeholder="Ej.: mancha en la falda, cierre roto…" />
+                </div>
+                <div class="col-12" id="bloque-mant">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="enviarAMantenimiento" value="true" id="enviar" checked="@enviar" />
+                        <label class="form-check-label" for="enviar">
+                            Enviar a mantenimiento (manchado → lavado, dañado → reparación). La prenda queda en MANTENIMIENTO y no se alquila hasta finalizarlo.
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary">Registrar devolución</button>
+                <a class="btn btn-outline-secondary" asp-controller="Alquiler" asp-action="Details" asp-route-id="@d.IdAlquiler">Cancelar</a>
+            </div>
+        </div></form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card"><div class="card-body">
+            <dl class="ficha mb-0">
+                <dt>Periodo del alquiler</dt><dd>@d.FechaInicio.Fecha() – @d.FechaFin.Fecha() (@d.Dias.Contar("día", "días"))</dd>
+                <dt>Fecha prevista de devolución</dt><dd class="fw-semibold">@d.FechaFin.Fecha()</dd>
+                <dt>Garantía de esta prenda</dt><dd>@d.Garantia.Bs()</dd>
+            </dl>
+            <p class="small text-muted mt-3 mb-0">
+                Al guardar, el vestido pasa a DEVUELTO. Cuando vuelven todos los vestidos, el alquiler queda FINALIZADO.
+                Las multas se cobran después en Pagos (concepto MULTA).
+            </p>
+        </div></div>
+    </div>
+</div>
+@section Scripts {
+<script>
+    const prevista = new Date('@d.FechaFin.Iso()T00:00');
+    const fecha = document.getElementById('fecha'), retraso = document.getElementById('retraso');
+    const estado = document.getElementById('estado'), bloque = document.getElementById('bloque-mant');
+    function mostrar() {
+        const dias = Math.round((new Date(fecha.value + 'T00:00') - prevista) / 86400000);
+        retraso.textContent = isNaN(dias) ? '' : dias > 0 ? `${dias} ${dias === 1 ? 'día' : 'días'} de retraso respecto a la fecha prevista.` : 'Devolución a tiempo.';
+        retraso.className = 'form-text ' + (dias > 0 ? 'text-danger fw-semibold' : '');
+        bloque.style.display = estado.value === 'BUENO' ? 'none' : '';
+    }
+    fecha.addEventListener('change', mostrar); estado.addEventListener('change', mostrar); mostrar();
+</script>
+}

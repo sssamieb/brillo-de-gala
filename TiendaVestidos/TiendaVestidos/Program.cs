@@ -1,0 +1,124 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.Extensions.WebEncoders;
+using Microsoft.AspNetCore.Localization;
+using Npgsql;
+using TiendaVestidos.Data;
+using TiendaVestidos.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Cadena de conexión: servidor, base y usuario están en appsettings.json;
+// la contraseña va en los secretos de usuario (no se publica en el código). Ver README.
+var cadena = builder.Configuration.GetConnectionString("TiendaVestidos")
+    ?? throw new InvalidOperationException("Falta la cadena de conexión «TiendaVestidos» en appsettings.json.");
+
+// Pool de conexiones a PostgreSQL (una sola instancia para toda la aplicación).
+builder.Services.AddSingleton(NpgsqlDataSource.Create(cadena));
+builder.Services.AddSingleton<Db>();
+
+// Data: repositorios (consultas SQL parametrizadas)
+builder.Services.AddScoped<ClienteRepositorio>();
+builder.Services.AddScoped<EmpleadoRepositorio>();
+builder.Services.AddScoped<CatalogoRepositorio>();
+builder.Services.AddScoped<VestidoRepositorio>();
+builder.Services.AddScoped<AlquilerRepositorio>();
+builder.Services.AddScoped<PagoRepositorio>();
+builder.Services.AddScoped<DevolucionRepositorio>();
+builder.Services.AddScoped<MantenimientoRepositorio>();
+builder.Services.AddScoped<InicioRepositorio>();
+builder.Services.AddScoped<UsuarioRepositorio>();
+
+// Services: reglas del negocio
+builder.Services.AddScoped<AlquilerService>();
+builder.Services.AddScoped<PagoService>();
+builder.Services.AddScoped<DevolucionService>();
+builder.Services.AddScoped<MantenimientoService>();
+
+// Inicio de sesión con cookie. Cada página pide estar dentro (política por defecto);
+// las que no lo necesitan (ingresar, crear cuenta) lo dicen con [AllowAnonymous].
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.LoginPath = "/Cuenta/Login";
+        o.LogoutPath = "/Cuenta/Salir";
+        o.AccessDeniedPath = "/Cuenta/AccesoDenegado";
+        o.Cookie.Name = "BrilloDeGala.Sesion";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        o.ExpireTimeSpan = TimeSpan.FromDays(7);
+        o.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization(o =>
+    o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// Frena los intentos repetidos de contraseña: 10 por minuto desde una misma dirección.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("ingreso", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddControllersWithViews(o =>
+{
+    // Si PostgreSQL no responde o falla la conexión, se muestra una página con un mensaje claro.
+    o.Filters.Add<FiltroErroresBaseDatos>();
+    // Mensajes de validación del enlace de datos en español.
+    var m = o.ModelBindingMessageProvider;
+    m.SetValueMustBeANumberAccessor(campo => $"El campo {campo} debe ser un número.");
+    m.SetAttemptedValueIsInvalidAccessor((valor, campo) => $"El valor «{valor}» no es válido para {campo}.");
+    m.SetValueMustNotBeNullAccessor(campo => $"El campo {campo} es obligatorio.");
+    m.SetMissingBindRequiredValueAccessor(campo => $"Falta el valor de {campo}.");
+    m.SetValueIsInvalidAccessor(valor => $"El valor «{valor}» no es válido.");
+});
+
+// Las vistas escriben tildes y eñes tal cual (sin convertirlas a &#xED;).
+builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
+
+var app = builder.Build();
+
+// Colores de muestra de los vestidos: se leen una vez al arrancar.
+using (var alcance = app.Services.CreateScope())
+    await alcance.ServiceProvider.GetRequiredService<CatalogoRepositorio>().CargarColoresAsync();
+
+// Cultura es-BO, pero con punto decimal: así coincide con lo que envían los campos numéricos del navegador.
+var cultura = (CultureInfo)CultureInfo.GetCultureInfo("es-BO").Clone();
+cultura.NumberFormat.NumberDecimalSeparator = ".";
+cultura.NumberFormat.NumberGroupSeparator = ",";
+cultura.NumberFormat.CurrencyDecimalSeparator = ".";
+cultura.NumberFormat.CurrencyGroupSeparator = ",";
+CultureInfo.DefaultThreadCurrentCulture = cultura;
+CultureInfo.DefaultThreadCurrentUICulture = cultura;
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(cultura),
+    SupportedCultures = [cultura],
+    SupportedUICultures = [cultura],
+});
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapStaticAssets().AllowAnonymous();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.Run();

@@ -1,0 +1,24 @@
+@using System.Security.Claims
+@model Usuario
+@{ var ver = ViewData["Ver"] as string; var yo = User.Entero(ClaimTypes.NameIdentifier); }
+<div class="lu-acciones">
+    @if (Model.Protegido && Model.IdUsuario != yo)
+    {
+        <span class="small text-muted text-end">Protegido: no se bloquea<br />ni se borra</span>
+    }
+    else
+    {
+    <form asp-controller="Usuario" asp-action="Restablecer" asp-route-id="@Model.IdUsuario" asp-route-ver="@ver" method="post"
+          onsubmit="return confirm('¿Darle una contraseña nueva a @Model.NombreUsuario? La anterior deja de servir.');">
+        <button class="btn btn-sm btn-outline-secondary">@Html.Ico("rotate-ccw") Contraseña nueva</button>
+    </form>
+    }
+    @if (Model.IdUsuario != yo && !Model.Protegido)
+    {
+        <form asp-controller="Usuario" asp-action="Activo" asp-route-id="@Model.IdUsuario" asp-route-activo="@(!Model.Activo)" asp-route-ver="@ver" method="post"
+              onsubmit="@(Model.Activo ? $"return confirm('¿Bloquear a {Model.NombreUsuario}? No va a poder entrar hasta que lo desbloquee.');" : "")">
+            @if (Model.Activo) { <button class="btn btn-sm btn-outline-danger">@Html.Ico("ban") Bloquear</button> }
+            else { <button class="btn btn-sm btn-outline-secondary">@Html.Ico("lock-open") Desbloquear</button> }
+        </form>
+    }
+</div>

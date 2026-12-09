@@ -1,0 +1,74 @@
+@model List<Cliente>
+@{
+    ViewData["Title"] = "Clientes";
+    var filtrado = !string.IsNullOrWhiteSpace((string?)ViewBag.Q) || !string.IsNullOrWhiteSpace((string?)ViewBag.Estado);
+}
+
+<div class="encabezado">
+    <div><h1>Clientes</h1><p class="sub" data-conteo aria-live="polite">@Model.Count @(Model.Count == 1 ? "cliente" : "clientes"). Toque un nombre para ver su ficha.</p></div>
+    <a class="btn btn-primary" asp-action="Create">@Html.Ico("plus") Registrar cliente</a>
+</div>
+
+<form method="get" class="filtros row g-2 align-items-end" data-en-vivo>
+    <div class="col-sm-7 col-lg-5">
+        <label class="form-label" for="q">Buscar por nombre, apellido o CI</label>
+        <input class="form-control" id="q" name="q" type="search" autocomplete="off" value="@ViewBag.Q" placeholder="Ej.: Camila o 10000001…" />
+    </div>
+    <div class="col-sm-5 col-lg-2">
+        <label class="form-label" for="estado">Mostrar</label>
+        <select class="form-select" id="estado" name="estado">
+            <option value="">Todos</option>
+            <option value="activos" selected="@(ViewBag.Estado == "activos")">Activos</option>
+            <option value="inactivos" selected="@(ViewBag.Estado == "inactivos")">Inactivos</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" data-sin-js>Buscar</button>
+    </div>
+    <div class="col-12" data-quitar @(filtrado ? "" : "hidden")><a class="small fw-semibold" asp-action="Index">Quitar filtros</a></div>
+</form>
+
+<div data-resultados>
+@if (Model.Count == 0)
+{
+    <div class="panel vacio">@Html.Ico("search")No hay clientes con esa búsqueda.</div>
+}
+else
+{
+    <div class="tabla solo-escritorio"><div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>Nombre</th><th>CI</th><th>Teléfono</th><th>Correo</th><th>Cliente desde</th><th>Estado</th></tr></thead>
+            <tbody>
+            @foreach (var c in Model)
+            {
+                <tr class="fila-ficha" data-ficha="@Url.Action("Details", new { id = c.IdCliente })">
+                    <td><a class="fw-semibold" asp-action="Details" asp-route-id="@c.IdCliente" data-ficha="@Url.Action("Details", new { id = c.IdCliente })">@c.Nombres @c.Apellidos</a></td>
+                    <td>@c.Ci</td>
+                    <td>@c.Telefono</td>
+                    <td>@c.Correo</td>
+                    <td>@c.FechaRegistro.Fecha()</td>
+                    <td>@if (c.Activo) { <span class="etiqueta-estado tono-success">Activo</span> } else { <span class="etiqueta-estado tono-secondary">Inactivo</span> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+
+    <ul class="lista-clientes solo-movil">
+        @foreach (var c in Model)
+        {
+            var tel = c.Telefono is null ? null : new string(c.Telefono.Where(char.IsDigit).ToArray());
+            <li>
+                <a class="cliente-nombre" asp-action="Details" asp-route-id="@c.IdCliente" data-ficha="@Url.Action("Details", new { id = c.IdCliente })">
+                    <strong>@c.Nombres @c.Apellidos</strong>
+                    <span>CI @c.Ci @if (!c.Activo) { <text>· Inactivo</text> }</span>
+                </a>
+                @if (tel is { Length: > 0 })
+                {
+                    <a class="btn btn-sm btn-outline-secondary" href="tel:@tel" aria-label="Llamar a @c.Nombres">@Html.Ico("phone") Llamar</a>
+                }
+            </li>
+        }
+    </ul>
+}
+</div>

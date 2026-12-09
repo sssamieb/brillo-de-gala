@@ -1,0 +1,153 @@
+﻿@model ResumenInicio
+@{
+    ViewData["Title"] = "Inicio";
+    var cultura = new System.Globalization.CultureInfo("es-BO");
+    var hoy = DateTime.Today;
+    var dia = hoy.ToString("dddd d 'de' MMMM 'de' yyyy", cultura);
+    dia = char.ToUpper(dia[0]) + dia[1..];
+    var mes = hoy.ToString("MMMM", cultura);
+    var mesAnterior = hoy.AddMonths(-1).ToString("MMMM", cultura);
+    var totalVestidos = Model.VestidosOperativos + Model.VestidosMantenimiento + Model.VestidosBaja;
+    string Pct(int n) => totalVestidos == 0 ? "0" : (n * 100.0 / totalVestidos).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    string Comparacion()
+    {
+        if (Model.IngresosMesAnterior == 0) return Model.IngresosMes > 0 ? $"sin cobros en {mesAnterior}" : "sin cobros todavía";
+        var cambio = (Model.IngresosMes - Model.IngresosMesAnterior) / Model.IngresosMesAnterior * 100m;
+        return $"{(cambio >= 0 ? "+" : "−")}{Math.Abs(cambio):0}% frente a {mesAnterior}";
+    }
+}
+
+<div class="encabezado">
+    <div>
+        <h1>Cómo va la tienda</h1>
+        <p class="sub">@dia</p>
+    </div>
+</div>
+
+<section class="cifras" aria-label="Cifras principales">
+    <a class="cifra" asp-controller="Reporte" asp-action="Ingresos">
+        <span class="cifra-etiqueta">Cobrado en @mes</span>
+        <span class="cifra-valor">@Model.IngresosMes.Bs()</span>
+        <span class="cifra-texto">@Comparacion()</span>
+    </a>
+    <a class="cifra" asp-controller="Alquiler" asp-action="Index">
+        <span class="cifra-etiqueta">Alquileres en @mes</span>
+        <span class="cifra-valor">@Model.AlquileresMes</span>
+        <span class="cifra-texto">@(Model.AlquileresReservados + Model.AlquileresEntregados == 0 ? "ninguno por entregar ni por recibir" : $"{Model.AlquileresReservados} por entregar · {Model.AlquileresEntregados} afuera ahora")</span>
+    </a>
+    <a class="cifra" asp-controller="Reporte" asp-action="Saldos" asp-route-soloPendientes="true">
+        <span class="cifra-etiqueta">Saldo por cobrar</span>
+        <span class="cifra-valor">@Model.SaldoPendiente.Bs()</span>
+        <span class="cifra-texto">lo que todavía deben las clientas</span>
+    </a>
+    <a class="cifra" asp-controller="Reporte" asp-action="Pendientes">
+        <span class="cifra-etiqueta">Vestidos fuera</span>
+        <span class="cifra-valor">@Model.PendientesDevolucion</span>
+        <span class="cifra-texto">@(Model.DevolucionesVencidas > 0 ? $"{Model.DevolucionesVencidas} con la devolución vencida" : "ninguno atrasado")</span>
+    </a>
+</section>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-8">
+        <section class="panel h-100" aria-labelledby="gIngresos">
+            <div class="seccion-cabeza">
+                <h2 id="gIngresos">Ingresos por mes</h2>
+                <span class="small text-muted">Lo cobrado por alquileres en los últimos 6 meses</span>
+            </div>
+            <partial name="_Columnas" model="@(new GraficoBarras(Model.IngresosPorMes, true, "Ingresos por mes"))" />
+        </section>
+    </div>
+    <div class="col-xl-4">
+        <section class="panel h-100" aria-labelledby="gPercha">
+            <div class="seccion-cabeza">
+                <h2 id="gPercha">La percha</h2>
+                <a asp-controller="Vestido" asp-action="Index">Ver vestidos</a>
+            </div>
+            <p class="percha-total"><strong>@totalVestidos</strong> vestidos en inventario</p>
+            <div class="percha-barra" role="img" aria-label="@Model.VestidosOperativos para alquilar, @Model.VestidosMantenimiento en arreglo, @Model.VestidosBaja de baja">
+                <span class="tono-success" style="width:@Pct(Model.VestidosOperativos)%"></span>
+                <span class="tono-warning" style="width:@Pct(Model.VestidosMantenimiento)%"></span>
+                <span class="tono-danger" style="width:@Pct(Model.VestidosBaja)%"></span>
+            </div>
+            <ul class="percha-lista">
+                <li><span class="punto tono-success"></span><a asp-controller="Vestido" asp-action="Index" asp-route-estado="OPERATIVO">Para alquilar</a><span class="num">@Model.VestidosOperativos</span></li>
+                <li><span class="punto tono-warning"></span><a asp-controller="Vestido" asp-action="Index" asp-route-estado="MANTENIMIENTO">En arreglo</a><span class="num">@Model.VestidosMantenimiento</span></li>
+                <li><span class="punto tono-danger"></span><a asp-controller="Vestido" asp-action="Index" asp-route-estado="BAJA">De baja</a><span class="num">@Model.VestidosBaja</span></li>
+            </ul>
+            <hr />
+            <ul class="percha-lista">
+                <li><a asp-controller="Mantenimiento" asp-action="Index">Arreglos sin terminar</a><span class="num">@Model.MantenimientosAbiertos</span></li>
+                <li><a asp-controller="Cliente" asp-action="Index">Clientes activos</a><span class="num">@Model.ClientesActivos</span></li>
+            </ul>
+        </section>
+    </div>
+</div>
+
+<section aria-labelledby="tUltimos">
+    <div class="seccion-cabeza">
+        <h2 id="tUltimos">Últimos alquileres</h2>
+        <a asp-controller="Alquiler" asp-action="Index">Ver todos</a>
+    </div>
+    <div class="tabla">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>N.º</th><th>Cliente</th><th>Vestidos</th><th>Fechas</th><th class="num">Total</th><th>Estado</th></tr></thead>
+                <tbody>
+                @foreach (var a in Model.UltimosAlquileres)
+                {
+                    <tr class="fila-ficha" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">
+                        <td><a asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">@a.IdAlquiler</a></td>
+                        <td class="text-nowrap">@a.Cliente</td>
+                        <td class="celda-larga">@a.Vestidos</td>
+                        <td class="text-nowrap">@a.FechaInicio.Fecha() – @a.FechaFin.Fecha()</td>
+                        <td class="num">@a.Total.Bs()</td>
+                        <td><partial name="_Badge" model="a.Estado" /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<details class="mas-numeros">
+    <summary>@Html.Ico("chart-column") Ver más números <span>vestidos que más ingresan, categorías, formas de pago y empleados</span></summary>
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <section class="panel h-100" aria-labelledby="gTop">
+            <div class="seccion-cabeza">
+                <h2 id="gTop">Vestidos que más ingresan</h2>
+                <span class="small text-muted">Top 5, total cobrado</span>
+            </div>
+            <partial name="_Barras" model="@(new GraficoBarras(Model.TopVestidos, true, "Vestidos que más ingresan"))" />
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="panel h-100" aria-labelledby="gCategoria">
+            <div class="seccion-cabeza">
+                <h2 id="gCategoria">Alquileres por categoría</h2>
+                <span class="small text-muted">Veces alquilado</span>
+            </div>
+            <partial name="_Barras" model="@(new GraficoBarras(Model.PorCategoria, false, "Alquileres por categoría"))" />
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="panel h-100" aria-labelledby="gMetodo">
+            <div class="seccion-cabeza">
+                <h2 id="gMetodo">Cobros por método de pago</h2>
+                <span class="small text-muted">Anticipos y alquiler</span>
+            </div>
+            <partial name="_Barras" model="@(new GraficoBarras(Model.PorMetodo, true, "Cobros por método de pago"))" />
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="panel h-100" aria-labelledby="gEmpleado">
+            <div class="seccion-cabeza">
+                <h2 id="gEmpleado">Alquileres por empleado</h2>
+                <span class="small text-muted">Quién los registró</span>
+            </div>
+            <partial name="_Barras" model="@(new GraficoBarras(Model.PorEmpleado, false, "Alquileres por empleado"))" />
+        </section>
+    </div>
+</div>
+</details>

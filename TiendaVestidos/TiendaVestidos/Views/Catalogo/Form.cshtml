@@ -1,0 +1,37 @@
+@model Catalogo
+@{
+    var info = (InfoCatalogo)ViewBag.Info;
+    var nuevo = Model.Id == 0;
+    ViewData["Title"] = (nuevo ? "Agregar " : "Editar ") + info.Singular;
+}
+<div class="encabezado"><h1>@ViewData["Title"]</h1></div>
+<partial name="_Errores" />
+<form method="post" novalidate class="card" style="max-width: 640px"><div class="card-body">
+    <div class="mb-3">
+        <label asp-for="Nombre" class="form-label">Nombre * <span class="text-muted small">(hasta @info.LargoNombre caracteres)</span></label>
+        <input asp-for="Nombre" class="form-control" maxlength="@info.LargoNombre" autofocus />
+        <span asp-validation-for="Nombre"></span>
+    </div>
+    @if (info.TieneDescripcion)
+    {
+        <div class="mb-3">
+            <label asp-for="Descripcion" class="form-label">Descripción</label>
+            <input asp-for="Descripcion" class="form-control" />
+            <span asp-validation-for="Descripcion"></span>
+        </div>
+    }
+    @if (info.Tipo == TipoCatalogo.Color)
+    {
+        var actual = Model.Muestra ?? "#c9a44c";
+        <div class="mb-3">
+            <label asp-for="Muestra" class="form-label">Color de muestra</label>
+            <div class="elegir-muestra">
+                <input asp-for="Muestra" type="color" class="form-control form-control-color" value="@actual" />
+                <span class="text-muted small">Toque el cuadro y elija el color. Es el punto que aparece junto al nombre en las tarjetas de vestidos.</span>
+            </div>
+            <span asp-validation-for="Muestra"></span>
+        </div>
+    }
+    <button class="btn btn-primary">Guardar</button>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-tipo="@info.Tipo">Cancelar</a>
+</div></form>

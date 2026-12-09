@@ -1,0 +1,46 @@
+@model List<Pago>
+@{ ViewData["Title"] = "Cobros"; }
+<div class="encabezado">
+    <div><h1>Cobros</h1><p class="sub" data-conteo aria-live="polite">Todo el dinero recibido · @Model.Count.Contar("cobro", "cobros"). Para cobrar, abra el alquiler y use «Registrar pago».</p></div>
+    <a class="btn btn-outline-primary" asp-controller="Reporte" asp-action="Saldos">Ver saldos pendientes</a>
+</div>
+<form method="get" class="filtros row g-2 align-items-end" data-en-vivo>
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="concepto">Qué se cobró</label>
+        <select class="form-select" id="concepto" name="concepto">
+            <option value="">Todo</option>
+            @foreach (var c in Estados.Pago.Conceptos) { <option value="@c" selected="@(ViewBag.Concepto == c)">@Estados.Texto(c)</option> }
+        </select>
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="metodo">Forma de pago</label>
+        <select class="form-select" id="metodo" name="metodo">
+            <option value="">Todas</option>
+            @foreach (var m in Estados.Pago.Metodos) { <option value="@m" selected="@(ViewBag.Metodo == m)">@Estados.Texto(m)</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary" data-sin-js>Mostrar</button></div>
+    <div class="col-12" data-quitar @(ViewBag.Concepto is null && ViewBag.Metodo is null && ViewBag.IdAlquiler is null ? "hidden" : "")><a class="small fw-semibold" asp-action="Index">Quitar filtros</a></div>
+</form>
+<div data-resultados>
+<div class="tabla"><div class="table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Fecha</th><th>Clienta o cliente</th><th>Qué se cobró</th><th>Forma de pago</th><th class="num">Monto</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            var sale = p.Concepto == Estados.Pago.DevolucionGarantia;
+            <tr class="fila-ficha" data-ficha="@Url.Action("Details", "Alquiler", new { id = p.IdAlquiler })" title="Alquiler N.º @p.IdAlquiler">
+                <td class="text-nowrap">@DateOnly.FromDateTime(p.FechaPago).Fecha()</td>
+                <td><a class="fw-semibold" asp-controller="Alquiler" asp-action="Details" asp-route-id="@p.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = p.IdAlquiler })">@p.Cliente</a></td>
+                <td>@Estados.Texto(p.Concepto)</td>
+                <td>@Estados.Texto(p.MetodoPago)</td>
+                <td class="num fw-semibold @(sale ? "text-danger" : "")">@(sale ? "− " : "")@p.Monto.Bs()</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    @if (Model.Count == 0) { <p class="vacio">No hay cobros con esos filtros.</p> }
+</div></div>
+</div>
+<p class="small text-muted mt-2">En rojo: garantía devuelta a la clienta (es dinero que sale, no que entra). Toque una fila para ver el alquiler.</p>

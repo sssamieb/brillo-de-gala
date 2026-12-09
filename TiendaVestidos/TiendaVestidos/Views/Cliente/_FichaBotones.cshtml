@@ -1,0 +1,10 @@
+@model Cliente
+@if (Model.Activo)
+{
+    <a class="btn btn-primary" asp-controller="Alquiler" asp-action="Create" asp-route-idCliente="@Model.IdCliente">@Html.Ico("plus") Nuevo alquiler</a>
+}
+<a class="btn btn-outline-secondary" asp-controller="Cliente" asp-action="Edit" asp-route-id="@Model.IdCliente">@Html.Ico("pencil") Editar datos</a>
+@if (User.EsAdmin())
+{
+    <a class="btn btn-outline-danger ms-auto" asp-controller="Cliente" asp-action="Delete" asp-route-id="@Model.IdCliente">@Html.Ico("trash-2") Eliminar</a>
+}

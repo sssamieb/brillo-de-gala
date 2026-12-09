@@ -1,0 +1,54 @@
+@model ReporteDisponibles
+@{
+    ViewData["Title"] = "Catálogo";
+}
+<div class="encabezado">
+    <div>
+        <h1>Vestidos libres</h1>
+        <p class="sub">Elija las fechas de su evento y vea qué vestidos están libres. Para reservar, acérquese a la tienda o llámenos.</p>
+    </div>
+</div>
+
+<form method="get" class="filtros row g-3 align-items-end">
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="Inicio">Desde</label>
+        <input class="form-control" type="date" id="Inicio" name="Inicio" value="@Model.Inicio.Iso()" />
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label" for="Fin">Hasta</label>
+        <input class="form-control" type="date" id="Fin" name="Fin" value="@Model.Fin.Iso()" />
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="IdCategoria">Categoría</label>
+        <select class="form-select" id="IdCategoria" name="IdCategoria" asp-items="ViewBag.Categorias"><option value="">Todas</option></select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="IdTalla">Talla</label>
+        <select class="form-select" id="IdTalla" name="IdTalla" asp-items="ViewBag.Tallas"><option value="">Todas</option></select>
+    </div>
+    <div class="col-12 col-md-2">
+        <button type="submit" class="btn btn-primary w-100">@Html.Ico("search") Buscar</button>
+    </div>
+</form>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-warning" role="alert">@Html.Ico("circle-alert")<div asp-validation-summary="All" class="mb-0"></div></div>
+}
+else if (Model.Consultado)
+{
+    <p class="text-muted mb-3">@Model.Vestidos.Count @(Model.Vestidos.Count == 1 ? "vestido libre" : "vestidos libres") del @Model.Inicio.Fecha() al @Model.Fin.Fecha().</p>
+    @if (Model.Vestidos.Count == 0)
+    {
+        <div class="panel vacio">@Html.Ico("search")No hay vestidos libres con esos filtros. Pruebe con otras fechas o con otra talla.</div>
+    }
+    else
+    {
+        <div class="rejilla-vestidos">
+            @foreach (var v in Model.Vestidos)
+            {
+                <partial name="_TarjetaVestido" model="v" view-data="@(new ViewDataDictionary(ViewData) { ["Libre"] = true })" />
+            }
+        </div>
+    }
+}

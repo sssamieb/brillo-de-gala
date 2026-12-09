@@ -1,0 +1,4 @@
+@model Usuario
+@if (!Model.Activo) { <span class="etiqueta-estado tono-danger">Bloqueado</span> }
+else if (Model.DebeCambiar) { <span class="etiqueta-estado tono-warning" title="Todavía no cambió la contraseña que se le dio">Contraseña por cambiar</span> }
+else { <span class="etiqueta-estado tono-success">Puede entrar</span> }

@@ -1,0 +1,37 @@
+@model List<Devolucion>
+@{ ViewData["Title"] = "Devoluciones"; }
+<div class="encabezado">
+    <div><h1>Devoluciones</h1><p class="sub" data-conteo aria-live="polite">@Model.Count.Contar("devolución", "devoluciones"). Se registran desde el alquiler, sobre cada vestido entregado.</p></div>
+    <a class="btn btn-outline-primary" asp-controller="Reporte" asp-action="Pendientes">Pendientes de devolución</a>
+</div>
+<form method="get" class="filtros row g-2 align-items-end" data-en-vivo>
+    <div class="col-sm-5 col-lg-3">
+        <label class="form-label" for="estado">Cómo volvió el vestido</label>
+        <select class="form-select" id="estado" name="estado">
+            <option value="">Todos</option>
+            @foreach (var e in Estados.Devolucion.EstadosVestido) { <option value="@e" selected="@(ViewBag.Estado == e)">@Estados.Texto(e)</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary" data-sin-js>Mostrar</button></div>
+</form>
+<div data-resultados>
+<div class="tabla"><div class="table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Volvió el</th><th>Clienta o cliente</th><th>Vestido</th><th>Cómo volvió</th><th class="num">Multa</th></tr></thead>
+        <tbody>
+        @foreach (var d in Model)
+        {
+            <tr class="fila-ficha" data-ficha="@Url.Action("Details", "Alquiler", new { id = d.IdAlquiler })" title="Alquiler N.º @d.IdAlquiler">
+                <td class="text-nowrap">@d.FechaDevolucion.Fecha()@if (d.DiasRetraso > 0) { <div class="small text-danger">@d.DiasRetraso.Contar("día", "días") tarde</div> }</td>
+                <td><a class="fw-semibold" asp-controller="Alquiler" asp-action="Details" asp-route-id="@d.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = d.IdAlquiler })">@d.Cliente</a></td>
+                <td>@d.NombreVestido</td>
+                <td><partial name="_Badge" model="d.EstadoVestido" /></td>
+                <td class="num fw-semibold">@(d.TotalMulta > 0 ? d.TotalMulta.Bs() : "—")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    @if (Model.Count == 0) { <p class="vacio">No hay devoluciones.</p> }
+</div></div>
+</div>
+<p class="small text-muted mt-2">Toque una fila para ver el alquiler completo, con la multa por retraso y por daño.</p>

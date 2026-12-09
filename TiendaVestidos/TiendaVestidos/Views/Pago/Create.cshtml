@@ -1,0 +1,84 @@
+@model Pago
+@{
+    ViewData["Title"] = "Registrar pago";
+    var r = (ResumenCuenta)ViewBag.Resumen;
+}
+<div class="encabezado">
+    <div>
+        <h1>Registrar pago</h1>
+        <p class="sub">Alquiler <a asp-controller="Alquiler" asp-action="Details" asp-route-id="@r.IdAlquiler">N.º @r.IdAlquiler</a> · @r.Cliente · <partial name="_Badge" model="r.Estado" /></p>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <partial name="_Errores" />
+        <form method="post" novalidate class="card"><div class="card-body">
+            <input type="hidden" asp-for="IdAlquiler" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="concepto" class="form-label">Concepto *</label>
+                    <select asp-for="Concepto" class="form-select" id="concepto">
+                        @foreach (var c in Estados.Pago.Conceptos) { <option value="@c">@Estados.Texto(c)</option> }
+                    </select>
+                    <span asp-validation-for="Concepto"></span>
+                </div>
+                <div class="col-md-6">
+                    <label for="monto" class="form-label">Monto (Bs) *</label>
+                    <input asp-for="Monto" class="form-control" type="number" step="0.01" min="0.01" id="monto" />
+                    <div class="form-text" id="sugerencia"></div>
+                    <span asp-validation-for="Monto"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MetodoPago" class="form-label">Método de pago *</label>
+                    <select asp-for="MetodoPago" class="form-select" data-metodo-pago>
+                        @foreach (var m in Estados.Pago.Metodos) { <option value="@m">@Estados.Texto(m)</option> }
+                    </select>
+                    <span asp-validation-for="MetodoPago"></span>
+                </div>
+                <div class="col-md-6" data-referencia>
+                    <label asp-for="Referencia" class="form-label">N.º de transacción *</label>
+                    <input asp-for="Referencia" class="form-control" placeholder="El que aparece en el comprobante…" spellcheck="false" />
+                    <span asp-validation-for="Referencia"></span>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary">Registrar pago</button>
+                <a class="btn btn-outline-secondary" asp-controller="Alquiler" asp-action="Details" asp-route-id="@r.IdAlquiler">Cancelar</a>
+            </div>
+        </div></form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">Máximos que se pueden registrar</div>
+            <table class="table mb-0 small">
+                <tbody>
+                    <tr><td>Anticipo o alquiler <span class="text-muted">(saldo)</span></td><td class="num">@r.SaldoAlquiler.Bs()</td></tr>
+                    <tr><td>Garantía por cobrar</td><td class="num">@r.GarantiaPorCobrar.Bs()</td></tr>
+                    <tr><td>Multas pendientes</td><td class="num">@r.MultasPendientes.Bs()</td></tr>
+                    <tr><td>Garantía a devolver <span class="text-muted">(en caja)</span></td><td class="num">@r.GarantiaEnCaja.Bs()</td></tr>
+                </tbody>
+            </table>
+            <div class="card-body small text-muted">
+                El anticipo se cobra mientras el alquiler está reservado. La garantía se devuelve cuando los vestidos vuelven.
+                Los ingresos por alquiler solo cuentan anticipos y pagos de alquiler.
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+    // Sugiere el monto máximo según el concepto elegido.
+    const maximos = {
+        ANTICIPO: @r.SaldoAlquiler.Numero(), ALQUILER: @r.SaldoAlquiler.Numero(), GARANTIA: @r.GarantiaPorCobrar.Numero(),
+        MULTA: @r.MultasPendientes.Numero(), DEVOLUCION_GARANTIA: @r.GarantiaEnCaja.Numero()
+    };
+    const concepto = document.getElementById('concepto'), monto = document.getElementById('monto'), ayuda = document.getElementById('sugerencia');
+    function sugerir(llenar) {
+        const max = Math.max(0, maximos[concepto.value] ?? 0);
+        ayuda.textContent = 'Máximo para este concepto: Bs ' + max.toFixed(2);
+        if (llenar && concepto.value !== 'ANTICIPO') monto.value = max > 0 ? max.toFixed(2) : '';
+    }
+    concepto.addEventListener('change', () => sugerir(true));
+    sugerir(!monto.value || parseFloat(monto.value) === 0);
+</script>
+}

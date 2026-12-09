@@ -1,0 +1,104 @@
+@using TiendaVestidos.Controllers
+@model PerfilPersonal
+@{
+    ViewData["Title"] = "Mi perfil";
+    var u = Model.Usuario;
+    var e = Model.Empleado;
+    var nombre = e?.NombreCompleto ?? u.Persona;
+    var recientes = Model.Alquileres.OrderByDescending(a => a.FechaRegistro).Take(5).ToList();
+}
+<div class="encabezado">
+    <div>
+        <h1>Mi perfil</h1>
+        <p class="sub">Sus datos, su contraseña y lo que registró.</p>
+    </div>
+</div>
+
+<div class="ajustes-grupos">
+    <header class="perfil-cabeza">
+        <span class="avatar grande">@User.Iniciales()</span>
+        <div>
+            <h2>@nombre</h2>
+            <p>@(e?.Cargo ?? "Personal de la tienda") · <strong>@Roles.Texto(u.Rol)</strong>
+                @if (u.Protegido) { <span class="etiqueta-estado tono-primary">@Html.Ico("lock") Superusuario</span> }
+            </p>
+        </div>
+    </header>
+
+    <section class="ajustes-grupo" aria-labelledby="gDatos">
+        <h2 id="gDatos">Mis datos</h2>
+        <form class="ajuste-fila perfil-telefono" asp-action="Telefono" method="post">
+            <span class="ajuste-ico">@Html.Ico("phone")</span>
+            <span class="ajuste-texto">
+                <label for="telefono"><strong>Teléfono</strong></label>
+                <span>Para que la tienda pueda llamarle.</span>
+            </span>
+            <span class="perfil-campo">
+                <input id="telefono" name="telefono" type="tel" class="form-control" value="@e?.Telefono" maxlength="20" autocomplete="tel" placeholder="Ej.: 71234567…" />
+                <button class="btn btn-primary">Guardar</button>
+            </span>
+        </form>
+        @if (e is not null)
+        {
+            <div class="ajuste-fila sin-enlace">
+                <span class="ajuste-ico">@Html.Ico("id-card")</span>
+                <span class="ajuste-texto">
+                    <strong>CI @e.Ci</strong>
+                    <span>@(User.EsAdmin() ? "Nombre, CI y cargo: puede corregirlos con «Corregir»." : "Si su nombre, CI o cargo están mal, avise al administrador.")</span>
+                </span>
+                @if (User.EsAdmin())
+                {
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Empleado" asp-action="Edit" asp-route-id="@e.IdEmpleado">@Html.Ico("pencil") Corregir</a>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="ajustes-grupo" aria-labelledby="gAcceso">
+        <h2 id="gAcceso">Cómo entro al sistema</h2>
+        <div class="ajuste-fila sin-enlace">
+            <span class="ajuste-ico">@Html.Ico("user")</span>
+            <span class="ajuste-texto">
+                <strong>Usuario «@u.NombreUsuario»</strong>
+                <span>@(u.UltimoIngreso is DateTime t ? $"Entró por última vez el {t:dd/MM/yyyy} a las {t:HH:mm}." : "Es la primera vez que entra.")</span>
+            </span>
+        </div>
+        <a class="ajuste-fila" asp-controller="Cuenta" asp-action="Clave">
+            <span class="ajuste-ico">@Html.Ico("lock")</span>
+            <span class="ajuste-texto">
+                <strong>Cambiar mi contraseña</strong>
+                <span>Pide la contraseña actual y la nueva dos veces.</span>
+            </span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+        <button type="button" class="ajuste-fila" data-cambiar-tema>
+            <span class="ajuste-ico">@Html.Ico("moon", "solo-claro")@Html.Ico("sun", "solo-oscuro")</span>
+            <span class="ajuste-texto">
+                <strong><span class="solo-claro">Usar modo oscuro</span><span class="solo-oscuro">Usar modo claro</span></strong>
+                <span>Para trabajar de noche o con poca luz. Se recuerda en esta computadora.</span>
+            </span>
+        </button>
+    </section>
+
+    <section class="ajustes-grupo" aria-labelledby="gTrabajo">
+        <h2 id="gTrabajo">Alquileres que registré</h2>
+        <div class="ajuste-fila sin-enlace">
+            <span class="ajuste-ico">@Html.Ico("calendar-check")</span>
+            <span class="ajuste-texto">
+                <strong>@Model.EsteMes.Contar("alquiler", "alquileres") este mes</strong>
+                <span>@Model.Alquileres.Count.Contar("alquiler", "alquileres") en total.</span>
+            </span>
+        </div>
+        @foreach (var a in recientes)
+        {
+            <a class="ajuste-fila" asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">
+                <span class="fa-num">N.º @a.IdAlquiler</span>
+                <span class="ajuste-texto">
+                    <strong>@a.Cliente</strong>
+                    <span>@a.FechaInicio.Fecha() – @a.FechaFin.Fecha() · <span class="text-nowrap">@a.Total.Bs()</span></span>
+                </span>
+                <partial name="_Badge" model="a.Estado" />
+            </a>
+        }
+    </section>
+</div>

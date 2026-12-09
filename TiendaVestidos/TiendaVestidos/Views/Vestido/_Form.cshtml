@@ -1,0 +1,77 @@
+@model Vestido
+@{ var nuevo = Model.IdVestido == 0; var estados = (string[]?)ViewBag.Estados ?? [Model.Estado]; }
+<partial name="_Errores" />
+<form method="post" novalidate class="card"><div class="card-body">
+    <input type="hidden" asp-for="IdVestido" />
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label asp-for="Codigo" class="form-label">Código</label>
+            <input asp-for="Codigo" class="form-control" placeholder="Ej.: VES021…" spellcheck="false" autocapitalize="characters" aria-describedby="ayudaCodigo" />
+            <div class="form-text" id="ayudaCodigo">@(Model.IdVestido == 0 ? "Se pone solo. Puede cambiarlo si la etiqueta del vestido dice otro." : "Es el de la etiqueta del vestido.")</div>
+            <span asp-validation-for="Codigo"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Nombre" class="form-label">Nombre *</label>
+            <input asp-for="Nombre" class="form-control" />
+            <span asp-validation-for="Nombre"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="FechaAdquisicion" class="form-label">Fecha de adquisición</label>
+            <input asp-for="FechaAdquisicion" class="form-control" type="date" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="IdCategoria" class="form-label">Categoría *</label>
+            <select asp-for="IdCategoria" class="form-select" asp-items="ViewBag.Categorias"><option value="0">Elija…</option></select>
+            <span asp-validation-for="IdCategoria"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="IdTalla" class="form-label">Talla *</label>
+            <select asp-for="IdTalla" class="form-select" asp-items="ViewBag.Tallas"><option value="0">Elija…</option></select>
+            <span asp-validation-for="IdTalla"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="IdColor" class="form-label">Color *</label>
+            <select asp-for="IdColor" class="form-select" asp-items="ViewBag.Colores"><option value="0">Elija…</option></select>
+            <span asp-validation-for="IdColor"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="PrecioAlquiler" class="form-label">Precio de alquiler (Bs) *</label>
+            <input asp-for="PrecioAlquiler" class="form-control" type="number" step="0.01" min="0.01" />
+            <span asp-validation-for="PrecioAlquiler"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Garantia" class="form-label">Garantía (Bs)</label>
+            <input asp-for="Garantia" class="form-control" type="number" step="0.01" min="0" />
+            <span asp-validation-for="Garantia"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="PrecioCompra" class="form-label">Precio de compra (Bs)</label>
+            <input asp-for="PrecioCompra" class="form-control" type="number" step="0.01" min="0" />
+            <span asp-validation-for="PrecioCompra"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Estado" class="form-label">Estado</label>
+            @if (nuevo)
+            {
+                <input class="form-control" value="Operativo" disabled aria-label="Estado del vestido" />
+                <div class="form-text">Una prenda nueva entra operativa.</div>
+            }
+            else
+            {
+                <select asp-for="Estado" class="form-select">
+                    @foreach (var e in estados) { <option value="@e">@Estados.Texto(e)</option> }
+                </select>
+                <div class="form-text">El estado «Mantenimiento» se gestiona desde el módulo Mantenimiento.</div>
+                <span asp-validation-for="Estado"></span>
+            }
+        </div>
+        <div class="col-12">
+            <label asp-for="Descripcion" class="form-label">Descripción</label>
+            <textarea asp-for="Descripcion" class="form-control" rows="2"></textarea>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary">Guardar</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </div>
+</div></form>

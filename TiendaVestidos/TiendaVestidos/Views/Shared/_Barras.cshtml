@@ -1,0 +1,24 @@
+@model GraficoBarras
+@* Barras horizontales: una sola serie, el valor escrito al final de cada barra. La ayuda (title) muestra el detalle. *@
+@{
+    var max = Model.Barras.Count == 0 ? 0 : Model.Barras.Max(b => b.Valor);
+    string Valor(decimal v) => Model.Moneda ? v.Bs() : v.ToString("0");
+}
+@if (Model.Barras.Count == 0 || max == 0)
+{
+    <p class="vacio py-4 mb-0">@(Model.Vacio ?? "Todavía no hay datos.")</p>
+}
+else
+{
+    <ul class="barras" aria-label="@Model.Titulo">
+        @foreach (var b in Model.Barras)
+        {
+            var ancho = Math.Max(1.5m, b.Valor / max * 100m);
+            <li title="@b.Etiqueta: @Valor(b.Valor)@(b.Nota is null ? "" : " · " + b.Nota)">
+                <span class="barras-etiqueta">@b.Etiqueta</span>
+                <span class="barras-pista"><span class="barras-marca" style="width: @ancho.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></span></span>
+                <span class="barras-valor">@Valor(b.Valor)</span>
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,12 @@
+@* Contraseña temporal recién creada: se muestra una sola vez. *@
+@{ string[]? clave = (TempData["ClaveTemporal"] as string)?.Split('|', 2); }
+@if (clave is { Length: 2 })
+{
+    <div class="alert alert-info clave-temporal" role="status">
+        @Html.Ico("key-round")
+        <div>
+            <strong>Usuario <code class="fs-6">@clave[0]</code> · contraseña temporal <code class="fs-6">@clave[1]</code></strong><br />
+            Anótela y entréguela en persona. No se vuelve a mostrar; al entrar, el sistema pide cambiarla.
+        </div>
+    </div>
+}

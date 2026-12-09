@@ -1,0 +1,55 @@
+@model RecuperarClave
+@{
+    ViewData["Title"] = "Recuperar contraseña";
+    Layout = "_LayoutCuenta";
+    ViewData["SinFranjaMovil"] = true;
+}
+<section class="tarjeta-cuenta" aria-labelledby="titulo">
+    <h1 id="titulo">Recuperar contraseña</h1>
+    <p class="sub">Confirme quién es con su CI y el teléfono que dio en la tienda, y elija una contraseña nueva.</p>
+
+    @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">@Html.Ico("circle-alert")<span>@ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage</span></div>
+    }
+
+    <form asp-action="Recuperar" method="post" novalidate>
+        <div class="mb-2">
+            <label asp-for="Usuario" class="form-label"></label>
+            <input asp-for="Usuario" class="form-control" autocomplete="username" autofocus spellcheck="false" autocapitalize="none" />
+            <span asp-validation-for="Usuario"></span>
+        </div>
+        <div class="row g-2 mb-2">
+            <div class="col-sm-5">
+                <label asp-for="Ci" class="form-label"></label>
+                <input asp-for="Ci" class="form-control" inputmode="numeric" />
+                <span asp-validation-for="Ci"></span>
+            </div>
+            <div class="col-sm-7">
+                <label asp-for="Telefono" class="form-label"></label>
+                <input asp-for="Telefono" class="form-control" type="tel" inputmode="tel" />
+                <span asp-validation-for="Telefono"></span>
+            </div>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-sm-6">
+                <label asp-for="Nueva" class="form-label"></label>
+                <div class="campo-icono">
+                    <input asp-for="Nueva" class="form-control" autocomplete="new-password" />
+                    <button type="button" class="btn-icono ver-clave" data-ver-clave="Nueva" aria-label="Mostrar contraseña" aria-pressed="false">@Html.Ico("eye")</button>
+                </div>
+                <span asp-validation-for="Nueva"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="NuevaRepetida" class="form-label"></label>
+                <input asp-for="NuevaRepetida" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="NuevaRepetida"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2">Cambiar contraseña</button>
+    </form>
+
+    <p class="pie">¿Se acordó?<a asp-action="Login">Volver a iniciar sesión</a></p>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

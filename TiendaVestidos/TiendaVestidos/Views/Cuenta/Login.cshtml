@@ -1,0 +1,49 @@
+@model InicioSesion
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    Layout = "_LayoutCuenta";
+}
+<section class="tarjeta-cuenta" aria-labelledby="titulo">
+    <h1 id="titulo">Iniciar sesión</h1>
+    <p class="sub">Clientes y personal de la tienda entran por aquí.</p>
+
+    <partial name="_Mensajes" />
+
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">@Html.Ico("circle-alert")<span>@ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage</span></div>
+    }
+
+    <form asp-action="Login" method="post" novalidate>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="mb-3">
+            <label asp-for="Usuario" class="form-label"></label>
+            <div class="campo-icono">
+                @Html.Ico("user")
+                <input asp-for="Usuario" class="form-control" autocomplete="username" autofocus placeholder="Su nombre de usuario…" spellcheck="false" autocapitalize="none" />
+            </div>
+            <span asp-validation-for="Usuario"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Clave" class="form-label"></label>
+            <div class="campo-icono">
+                @Html.Ico("lock")
+                <input asp-for="Clave" class="form-control" autocomplete="current-password" placeholder="Su contraseña…" />
+                <button type="button" class="btn-icono ver-clave" data-ver-clave="Clave" aria-label="Mostrar contraseña" aria-pressed="false">@Html.Ico("eye")</button>
+            </div>
+            <span asp-validation-for="Clave"></span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="form-check">
+                <input asp-for="Recordar" class="form-check-input" />
+                <label asp-for="Recordar" class="form-check-label">Mantener la sesión abierta</label>
+            </div>
+            <a class="small fw-semibold" asp-action="Recuperar">¿Olvidó su contraseña?</a>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2">Entrar</button>
+    </form>
+
+    <p class="pie">¿Primera vez en la tienda?<a asp-action="Registro">Crear una cuenta</a></p>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

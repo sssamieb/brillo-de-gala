@@ -1,0 +1,237 @@
+@model AlquilerNuevo
+@{
+    ViewData["Title"] = "Nuevo alquiler";
+    var clientes = (List<Cliente>)ViewBag.Clientes;
+    var vestidos = (List<Vestido>)ViewBag.Vestidos;
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var primero = Model.Detalles.FirstOrDefault();
+    var desde = primero?.FechaInicio ?? hoy.AddDays(1);
+    var hasta = primero?.FechaFin ?? desde.AddDays(1);
+}
+<div class="encabezado">
+    <div>
+        <h1>Nuevo alquiler</h1>
+        <p class="sub">Elija las fechas, la clienta y los vestidos. Queda reservado hasta que lo entregue.</p>
+    </div>
+</div>
+
+<partial name="_Errores" />
+
+<form method="post" novalidate id="form-alquiler" class="form-alquiler">
+    <input type="hidden" asp-for="IdEmpleado" />
+
+    <section class="paso">
+        <h2 class="paso-titulo">¿Para qué fechas?</h2>
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="fechaInicio">Lo lleva el</label>
+                <input class="form-control" type="date" id="fechaInicio" value="@desde.Iso()" min="@hoy.Iso()" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="fechaFin">Lo devuelve el</label>
+                <input class="form-control" type="date" id="fechaFin" value="@hasta.Iso()" min="@hoy.Iso()" />
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <p class="paso-ayuda" id="dias"></p>
+            </div>
+        </div>
+    </section>
+
+    <section class="paso">
+        <h2 class="paso-titulo">¿Quién lo alquila?</h2>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label asp-for="IdCliente" class="form-label">Clienta o cliente</label>
+                <select asp-for="IdCliente" class="form-select">
+                    <option value="0">Elija de la lista…</option>
+                    @foreach (var c in clientes.OrderBy(c => c.Nombres).ThenBy(c => c.Apellidos))
+                    {
+                        <option value="@c.IdCliente">@c.Nombres @c.Apellidos · CI @c.Ci</option>
+                    }
+                </select>
+                <span asp-validation-for="IdCliente"></span>
+            </div>
+            <div class="col-md-6">
+                <a class="btn btn-link px-0" asp-controller="Cliente" asp-action="Create" asp-route-volver="alquiler">@Html.Ico("user-plus") ¿Es nueva? Registrarla primero</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="paso">
+        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <h2 class="paso-titulo m-0">¿Qué vestidos lleva?</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="agregar">@Html.Ico("plus") Otro vestido</button>
+        </div>
+        <p class="paso-ayuda">En la lista solo se pueden elegir los vestidos libres en esas fechas. El precio y la garantía salen del vestido.</p>
+
+        <div id="detalles">
+            @for (var i = 0; i < Model.Detalles.Count; i++)
+            {
+                var d = Model.Detalles[i];
+                <div class="fila-detalle">
+                    <input type="hidden" class="inicio" name="Detalles[@i].FechaInicio" value="@d.FechaInicio.Iso()" />
+                    <input type="hidden" class="fin" name="Detalles[@i].FechaFin" value="@d.FechaFin.Iso()" />
+                    <div class="row g-2 align-items-end">
+                        <div class="col-lg-7">
+                            <label class="form-label">Vestido</label>
+                            <select class="form-select vestido" name="Detalles[@i].IdVestido" aria-label="Vestido" aria-invalid="@(Model.Detalles.Count > 0 && d.IdVestido == 0 && !ViewData.ModelState.IsValid ? "true" : null)">
+                                <option value="0" data-precio="" data-garantia="">Elija un vestido…</option>
+                                @foreach (var v in vestidos)
+                                {
+                                    <option value="@v.IdVestido" data-precio="@v.PrecioAlquiler.Numero()" data-garantia="@v.Garantia.Numero()" selected="@(v.IdVestido == d.IdVestido)">@v.Nombre · Talla @v.Talla · @v.Color · @v.PrecioAlquiler.Bs()</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="form-label">Descuento (Bs)</label>
+                            <input class="form-control descuento" type="number" aria-label="Descuento en Bs" step="0.01" min="0" name="Detalles[@i].Descuento" value="@d.Descuento.Numero()" />
+                        </div>
+                        <div class="col-6 col-lg-3 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-secondary quitar">@Html.Ico("x") Quitar</button>
+                        </div>
+                    </div>
+                    <details class="cambiar-precio">
+                        <summary>Cambiar precio o garantía</summary>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6 col-md-3">
+                                <label class="form-label">Precio (Bs)</label>
+                                <input class="form-control precio" type="number" aria-label="Precio de alquiler en Bs" step="0.01" min="0.01" name="Detalles[@i].PrecioAlquiler" value="@d.PrecioAlquiler.Numero()" />
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label">Garantía (Bs)</label>
+                                <input class="form-control garantia" type="number" aria-label="Garantía en Bs" step="0.01" min="0" name="Detalles[@i].Garantia" value="@d.Garantia.Numero()" />
+                            </div>
+                        </div>
+                    </details>
+                    <p class="ocupado-aviso" hidden>Este vestido ya está ocupado en esas fechas. Elija otro o cambie las fechas.</p>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="paso">
+        <label asp-for="Observaciones" class="form-label">Nota (opcional)</label>
+        <input asp-for="Observaciones" class="form-control" placeholder="Por ejemplo: para una boda, pidió subir el ruedo…" />
+    </section>
+
+    <div class="cierre-alquiler">
+        <div class="d-flex gap-4 flex-wrap">
+            <div><div class="small text-muted">Total del alquiler</div><div class="fs-4 fw-bold" id="total">Bs 0.00</div></div>
+            <div><div class="small text-muted">Garantía (se devuelve)</div><div class="fs-4" id="total-garantia">Bs 0.00</div></div>
+        </div>
+        <p class="small text-muted m-0">Lo registra @User.NombrePersona() hoy, @hoy.Fecha().</p>
+        <div class="d-flex gap-2 ms-md-auto">
+            <a class="btn btn-outline-secondary btn-lg" asp-action="Index">Cancelar</a>
+            <button class="btn btn-primary btn-lg">@Html.Ico("check") Guardar alquiler</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(() => {
+    const contenedor = document.getElementById('detalles');
+    const plantilla = contenedor.querySelector('.fila-detalle').cloneNode(true);
+    const inicio = document.getElementById('fechaInicio');
+    const fin = document.getElementById('fechaFin');
+    const bs = n => 'Bs ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const num = v => parseFloat(v) || 0;
+    let libres = null; // ids de vestidos libres en las fechas elegidas (null = todavía no se sabe)
+
+    function renumerar() {
+        contenedor.querySelectorAll('.fila-detalle').forEach((fila, i) => {
+            fila.querySelectorAll('[name^="Detalles["]').forEach(el => el.name = el.name.replace(/Detalles\[\d+\]/, `Detalles[${i}]`));
+            fila.querySelector('.quitar').hidden = contenedor.children.length === 1;
+        });
+    }
+
+    function totales() {
+        let total = 0, garantia = 0;
+        contenedor.querySelectorAll('.fila-detalle').forEach(fila => {
+            const op = fila.querySelector('.vestido').selectedOptions[0];
+            const precio = fila.querySelector('.precio').value === '' ? num(op.dataset.precio) : num(fila.querySelector('.precio').value);
+            const gar = fila.querySelector('.garantia').value === '' ? num(op.dataset.garantia) : num(fila.querySelector('.garantia').value);
+            total += Math.max(0, precio - num(fila.querySelector('.descuento').value));
+            garantia += gar;
+        });
+        document.getElementById('total').textContent = bs(total);
+        document.getElementById('total-garantia').textContent = bs(garantia);
+    }
+
+    // Cada vestido usa las fechas de arriba; los ocupados en esas fechas no se pueden elegir.
+    function marcarOcupados() {
+        const elegidos = new Set();
+        contenedor.querySelectorAll('.fila-detalle').forEach(fila => {
+            fila.querySelector('.inicio').value = inicio.value;
+            fila.querySelector('.fin').value = fin.value;
+            const select = fila.querySelector('.vestido');
+            select.querySelectorAll('option').forEach(op => {
+                if (op.value === '0') return;
+                const ocupado = libres !== null && !libres.has(Number(op.value));
+                op.disabled = ocupado;
+                op.textContent = op.textContent.replace(/ — ocupado$/, '') + (ocupado ? ' — ocupado' : '');
+            });
+            const malo = select.value !== '0' && select.selectedOptions[0].disabled;
+            fila.querySelector('.ocupado-aviso').hidden = !malo;
+            select.setAttribute('aria-invalid', malo ? 'true' : 'false');
+            if (select.value !== '0') elegidos.add(select.value);
+        });
+    }
+
+    function contarDias() {
+        const caja = document.getElementById('dias');
+        if (!inicio.value || !fin.value) { caja.textContent = ''; return; }
+        const d = Math.round((new Date(fin.value) - new Date(inicio.value)) / 86400000) + 1;
+        caja.textContent = d < 1 ? 'La fecha de devolución no puede ser antes de la de salida.'
+            : d === 1 ? 'Lo usa 1 día.' : `Lo usa ${d} días (se cuentan los dos días).`;
+        caja.classList.toggle('texto-alerta', d < 1);
+    }
+
+    let pedido = 0;
+    function buscarLibres() {
+        contarDias();
+        if (!inicio.value || !fin.value || fin.value < inicio.value) { libres = null; marcarOcupados(); return; }
+        const este = ++pedido;
+        fetch(`@Url.Action("Libres", "Vestido")?inicio=${inicio.value}&fin=${fin.value}`)
+            .then(r => r.json())
+            .then(ids => { if (este === pedido) { libres = new Set(ids); marcarOcupados(); } })
+            .catch(() => { libres = null; marcarOcupados(); });
+    }
+
+    inicio.addEventListener('change', () => { if (!fin.value || fin.value < inicio.value) fin.value = inicio.value; buscarLibres(); });
+    fin.addEventListener('change', buscarLibres);
+
+    contenedor.addEventListener('change', e => {
+        const fila = e.target.closest('.fila-detalle');
+        if (e.target.classList.contains('vestido')) {
+            const op = e.target.selectedOptions[0];
+            fila.querySelector('.precio').value = op.dataset.precio;
+            fila.querySelector('.garantia').value = op.dataset.garantia;
+            marcarOcupados();
+        }
+        totales();
+    });
+    contenedor.addEventListener('input', totales);
+
+    contenedor.addEventListener('click', e => {
+        const boton = e.target.closest('.quitar');
+        if (!boton) return;
+        boton.closest('.fila-detalle').remove();
+        renumerar(); totales();
+    });
+
+    document.getElementById('agregar').addEventListener('click', () => {
+        const nueva = plantilla.cloneNode(true);
+        nueva.querySelectorAll('input').forEach(i => i.value = '');
+        nueva.querySelector('.descuento').value = '0.00';
+        nueva.querySelector('.vestido').value = '0';
+        nueva.querySelector('details').open = false;
+        contenedor.appendChild(nueva);
+        renumerar(); marcarOcupados(); totales();
+        nueva.querySelector('.vestido').focus();
+    });
+
+    renumerar(); totales(); buscarLibres();
+})();
+</script>
+}

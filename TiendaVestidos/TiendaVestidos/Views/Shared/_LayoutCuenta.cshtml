@@ -1,0 +1,33 @@
+@* Páginas sin sesión: inicio de sesión y cuenta nueva. Franja de vestidos arriba y cielo de noche abajo. *@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | Brillo de Gala</title>
+    <partial name="_Tema" />
+</head>
+<body>
+    <div class="pagina-cuenta @(ViewContext.RouteData.Values["action"]?.ToString()?.ToLowerInvariant())">
+        <div class="franja-vestidos @(ViewData["SinFranjaMovil"] is true ? "sin-movil" : "")" aria-hidden="true">
+            <img src="~/img/franja1.jpg" alt="" width="720" height="560" />
+            <img src="~/img/franja2.jpg" alt="" width="720" height="560" />
+            <img src="~/img/franja3.jpg" alt="" width="720" height="560" />
+            <img src="~/img/franja4.jpg" alt="" width="720" height="560" />
+        </div>
+        <main class="cielo">
+            <partial name="_BotonTema" model="@("cuenta-tema")" />
+            <div class="cuenta-marca">
+                <partial name="_Logo" model="@("logo-cuenta")" />
+                <a asp-controller="Cuenta" asp-action="Login">Brillo de Gala</a>
+                <p class="cuenta-lema">Alquiler de vestidos de fiesta, graduación y novia</p>
+            </div>
+            @RenderBody()
+        </main>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

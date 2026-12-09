@@ -1,0 +1,11 @@
+@* Resumen de errores del formulario (reglas del negocio y validaciones) *@
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger" role="alert">
+        @Html.Ico("circle-alert")
+        <div>
+            <strong>No se pudo guardar.</strong>
+            <div asp-validation-summary="All" class="mb-0 mt-1"></div>
+        </div>
+    </div>
+}

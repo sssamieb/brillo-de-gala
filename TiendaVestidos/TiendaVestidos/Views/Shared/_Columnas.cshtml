@@ -1,0 +1,37 @@
+@model GraficoBarras
+@* Columnas por mes (una serie). Tres líneas guía suaves; el valor va sobre cada columna con datos. *@
+@{
+    var cultura = new System.Globalization.CultureInfo("es-BO");
+    var max = Model.Barras.Count == 0 ? 0 : Model.Barras.Max(b => b.Valor);
+    // Escala redondeada hacia arriba para que las líneas guía caigan en números limpios.
+    decimal paso = max <= 0 ? 1 : (decimal)Math.Pow(10, Math.Floor(Math.Log10((double)max)));
+    decimal tope = max <= 0 ? 1 : Math.Ceiling(max / paso) * paso;
+    string Mes(string ym) { var f = DateTime.ParseExact(ym + "-01", "yyyy-MM-dd", null); return f.ToString("MMM yy", cultura).Replace(".", ""); }
+    string Corto(decimal v) => v >= 1000 ? (v / 1000m).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " mil" : v.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="columnas" role="img" aria-label="@Model.Titulo">
+    <div class="columnas-guias" aria-hidden="true">
+        @for (var i = 2; i >= 0; i--)
+        {
+            <span><em>Bs @Corto(tope / 2 * i)</em></span>
+        }
+    </div>
+    <div class="columnas-area">
+        @foreach (var b in Model.Barras)
+        {
+            var alto = b.Valor <= 0 ? 0 : Math.Max(2m, b.Valor / tope * 100m);
+            <div class="columna" title="@Mes(b.Etiqueta): @b.Valor.Bs()@(b.Nota is null ? "" : " · " + b.Nota)">
+                <div class="columna-pista">
+                    @if (b.Valor > 0) { <span class="columna-valor" style="bottom: @alto.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%">@Corto(b.Valor)</span> }
+                    <span class="columna-marca" style="height: @alto.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                </div>
+                <span class="columna-mes">@Mes(b.Etiqueta)</span>
+            </div>
+        }
+    </div>
+</div>
+<table class="visually-hidden">
+    <caption>@Model.Titulo</caption>
+    <tr><th>Mes</th><th>Monto</th></tr>
+    @foreach (var b in Model.Barras) { <tr><td>@Mes(b.Etiqueta)</td><td>@b.Valor.Bs()</td></tr> }
+</table>

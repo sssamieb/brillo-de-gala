@@ -1,0 +1,62 @@
+@model List<Vestido>
+@{
+    ViewData["Title"] = "Vestidos";
+    var f = (FiltroVestido)ViewBag.Filtro;
+}
+<div class="encabezado">
+    <div><h1>Vestidos</h1><p class="sub" data-conteo aria-live="polite">@Model.Count @(Model.Count == 1 ? "vestido" : "vestidos"). Toque uno para ver su ficha.</p></div>
+    <div class="encabezado-acciones">
+        <a class="btn btn-outline-secondary" asp-controller="Mantenimiento" asp-action="Index">@Html.Ico("wrench") Vestidos en arreglo</a>
+        <a class="btn btn-outline-secondary" asp-controller="Reporte" asp-action="Disponibles">@Html.Ico("calendar-check") Ver libres por fecha</a>
+        @if (User.EsAdmin())
+        {
+            <a class="btn btn-primary" asp-action="Create">@Html.Ico("plus") Registrar vestido</a>
+        }
+    </div>
+</div>
+
+<form method="get" class="filtros row g-2 align-items-end" data-en-vivo>
+    <div class="col-md-3">
+        <label class="form-label" for="Q">Código o nombre</label>
+        <input class="form-control" id="Q" name="Q" type="search" autocomplete="off" value="@f.Q" placeholder="Ej.: VES001 o gala…" />
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="IdCategoria">Categoría</label>
+        <select class="form-select" id="IdCategoria" name="IdCategoria" asp-items="@(new SelectList(ViewBag.Categorias, "Value", "Text", f.IdCategoria))"><option value="">Todas</option></select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="IdTalla">Talla</label>
+        <select class="form-select" id="IdTalla" name="IdTalla" asp-items="@(new SelectList(ViewBag.Tallas, "Value", "Text", f.IdTalla))"><option value="">Todas</option></select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="IdColor">Color</label>
+        <select class="form-select" id="IdColor" name="IdColor" asp-items="@(new SelectList(ViewBag.Colores, "Value", "Text", f.IdColor))"><option value="">Todos</option></select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="Estado">Estado</label>
+        <select class="form-select" id="Estado" name="Estado">
+            <option value="">Todos</option>
+            @foreach (var (e, texto) in new[] { (Estados.Vestido.Operativo, "Para alquilar"), (Estados.Vestido.Mantenimiento, "En arreglo"), (Estados.Vestido.Baja, "De baja") }) { <option value="@e" selected="@(f.Estado == e)">@texto</option> }
+        </select>
+    </div>
+    <div class="col-md-1 d-flex gap-1">
+        <button class="btn btn-primary w-100" data-sin-js>Buscar</button>
+    </div>
+    <div class="col-12" data-quitar @(f.Q is not null || f.IdCategoria is not null || f.IdTalla is not null || f.IdColor is not null || f.Estado is not null ? "" : "hidden")><a class="small fw-semibold" asp-action="Index">Quitar filtros</a></div>
+</form>
+
+<div data-resultados>
+@if (Model.Count == 0)
+{
+    <div class="panel vacio">@Html.Ico("search")No hay vestidos con esos filtros. <a asp-action="Index">Quitar filtros</a></div>
+}
+else
+{
+    <div class="rejilla-vestidos">
+        @foreach (var v in Model)
+        {
+            <partial name="_TarjetaVestido" model="v" />
+        }
+    </div>
+}
+</div>

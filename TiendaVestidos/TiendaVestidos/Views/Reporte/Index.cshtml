@@ -1,0 +1,32 @@
+@{ ViewData["Title"] = "Reportes"; }
+<div class="encabezado">
+    <div>
+        <h1>Reportes</h1>
+        <p class="sub">Respuestas rápidas a preguntas de todos los días. Elija la pregunta y el sistema busca la respuesta con los datos de hoy.</p>
+    </div>
+</div>
+@{
+    var reportes = new[]
+    {
+        ("Disponibles", "calendar-check", "¿Qué vestidos están libres para una fecha?", "Una clienta pregunta si hay vestido para su fiesta: elija las fechas, la talla o la categoría y vea cuáles están libres."),
+        ("Historial", "users", "¿Qué alquiló un cliente?", "Todos los alquileres de una persona: qué vestidos llevó, cuándo, cuánto pagó y cómo terminó cada uno."),
+        ("Pendientes", "clock", "¿Qué vestidos faltan devolver?", "Vestidos que salieron de la tienda y todavía no volvieron, con la fecha en que deben volver y los días de atraso."),
+        ("Saldos", "banknote", "¿Quién debe dinero?", "Cuánto falta cobrar de cada alquiler, separando la garantía y las multas."),
+        ("Ingresos", "chart-column", "¿Cuánto se ganó en un período?", "Lo cobrado por alquileres entre dos fechas, separado por forma de pago. No cuenta garantías ni multas."),
+    };
+}
+<div class="preguntas">
+    @{ var n = 0; }
+    @foreach (var (accion, icono, pregunta, texto) in reportes)
+    {
+        n++;
+        <a class="pregunta" asp-action="@accion" title="Reporte @n">
+            <span class="ajuste-ico">@Html.Ico(icono)</span>
+            <span class="pregunta-texto">
+                <strong>@pregunta</strong>
+                <span>@texto</span>
+            </span>
+            @Html.Ico("chevron-right", "pregunta-flecha")
+        </a>
+    }
+</div>

@@ -1,0 +1,53 @@
+@model Empleado
+@{
+    var alquileres = (List<Alquiler>)ViewBag.Alquileres;
+    var cuenta = (Usuario?)ViewBag.Cuenta;
+    var iniciales = string.Concat(new[] { Model.Nombres, Model.Apellidos }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => char.ToUpperInvariant(p.Trim()[0])));
+    var tel = Model.Telefono is null ? null : new string(Model.Telefono.Where(char.IsDigit).ToArray());
+}
+<div class="modal-body">
+    <header class="ficha-cabeza">
+        <span class="avatar grande">@iniciales</span>
+        <div class="ficha-quien">
+            <h2 id="fichaTitulo">@Model.NombreCompleto</h2>
+            <p>@(Model.Cargo ?? "Empleado")
+                @if (Model.Activo) { <span class="etiqueta-estado tono-success">Activo</span> } else { <span class="etiqueta-estado tono-secondary">Inactivo</span> }
+            </p>
+        </div>
+    </header>
+    <ul class="ficha-contacto">
+        <li>@Html.Ico("phone")@if (tel is { Length: > 0 }) { <a href="tel:@tel">@Model.Telefono</a> } else { <span class="text-muted">Sin teléfono</span> }</li>
+        <li>@Html.Ico("id-card")<span>CI @Model.Ci</span></li>
+        <li>@Html.Ico("banknote")<span>Salario @Model.Salario.Bs()</span></li>
+        <li>@Html.Ico("key-round")@if (cuenta is null) { <span class="text-muted">No entra al sistema</span> } else { <span>Entra como «@cuenta.NombreUsuario» · @Roles.Texto(cuenta.Rol)</span> }</li>
+    </ul>
+    <h3 class="ficha-sub">Alquileres que registró (@alquileres.Count)</h3>
+    @if (alquileres.Count == 0)
+    {
+        <p class="ficha-vacio">Todavía no registró ningún alquiler.</p>
+    }
+    else
+    {
+        <ul class="ficha-alquileres">
+            @foreach (var a in alquileres.OrderByDescending(a => a.FechaRegistro).Take(6))
+            {
+                <li>
+                    <a asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">
+                        <span class="fa-num">N.º @a.IdAlquiler</span>
+                        <span class="fa-texto"><strong>@a.Cliente</strong><span>@a.FechaInicio.Fecha() – @a.FechaFin.Fecha()</span></span>
+                        <span class="fa-total">@a.Total.Bs()</span>
+                        <partial name="_Badge" model="a.Estado" />
+                    </a>
+                </li>
+            }
+        </ul>
+        @if (alquileres.Count > 6) { <p class="ficha-desglose">Se muestran los 6 más recientes.</p> }
+    }
+</div>
+<div class="modal-footer">
+    <a class="btn btn-outline-secondary" asp-controller="Empleado" asp-action="Edit" asp-route-id="@Model.IdEmpleado">@Html.Ico("pencil") @(cuenta is null ? "Editar o darle acceso" : "Editar datos")</a>
+    @if (cuenta is { Protegido: true }) { <span class="ms-auto small text-muted">@Html.Ico("lock") Superusuario: no se puede eliminar</span> }
+    else {
+    <a class="btn btn-outline-danger ms-auto" asp-controller="Empleado" asp-action="Delete" asp-route-id="@Model.IdEmpleado">@Html.Ico("trash-2") Eliminar</a>
+    }
+</div>

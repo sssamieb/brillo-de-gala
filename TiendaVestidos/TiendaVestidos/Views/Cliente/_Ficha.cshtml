@@ -1,0 +1,65 @@
+@model Cliente
+@* Ficha del cliente. Se usa dentro de la ventana (modal) de la lista y en la página de detalle. *@
+@{
+    var alquileres = (List<Alquiler>)ViewBag.Alquileres;
+    var validos = alquileres.Where(a => a.Estado != Estados.Alquiler.Cancelado).ToList();
+    var iniciales = string.Concat(new[] { Model.Nombres, Model.Apellidos }
+        .Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => char.ToUpperInvariant(p.Trim()[0])));
+    var ultimo = alquileres.OrderByDescending(a => a.FechaRegistro).FirstOrDefault();
+    var telefono = Model.Telefono is null ? null : new string(Model.Telefono.Where(char.IsDigit).ToArray());
+}
+<div class="ficha-cliente">
+    <header class="ficha-cabeza">
+        <span class="avatar grande">@iniciales</span>
+        <div class="ficha-quien">
+            @if (ViewData["EnPagina"] is true) { <h1 id="fichaTitulo">@Model.NombreCompleto</h1> } else { <h2 id="fichaTitulo">@Model.NombreCompleto</h2> }
+            <p>
+                CI @Model.Ci
+                @if (Model.Activo) { <span class="etiqueta-estado tono-success">Activo</span> }
+                else { <span class="etiqueta-estado tono-secondary">Inactivo</span> }
+            </p>
+        </div>
+    </header>
+
+    <ul class="ficha-contacto">
+        <li>@Html.Ico("phone")
+            @if (telefono is { Length: > 0 }) { <a href="tel:@telefono">@Model.Telefono</a> } else { <span class="text-muted">Sin teléfono</span> }
+        </li>
+        <li>@Html.Ico("mail")
+            @if (Model.Correo is not null) { <a href="mailto:@Model.Correo">@Model.Correo</a> } else { <span class="text-muted">Sin correo</span> }
+        </li>
+        <li>@Html.Ico("map-pin")<span class="@(Model.Direccion is null ? "text-muted" : "")">@(Model.Direccion ?? "Sin dirección")</span></li>
+        <li>@Html.Ico("calendar-days")<span>Cliente desde @(Model.FechaRegistro?.Fecha() ?? "—")</span></li>
+    </ul>
+
+    <div class="ficha-numeros">
+        <div><strong>@validos.Count</strong><span>@(validos.Count == 1 ? "alquiler" : "alquileres")</span></div>
+        <div><strong>@validos.Sum(a => a.Total).Bs()</strong><span>en alquileres</span></div>
+        <div><strong>@(ultimo is null ? "—" : DateOnly.FromDateTime(ultimo.FechaRegistro).Fecha())</strong><span>último alquiler</span></div>
+    </div>
+
+    <h3 class="ficha-sub">Sus alquileres</h3>
+    @if (alquileres.Count == 0)
+    {
+        <p class="ficha-vacio">Todavía no alquiló ningún vestido.</p>
+    }
+    else
+    {
+        <ul class="ficha-alquileres">
+            @foreach (var a in alquileres.OrderByDescending(a => a.FechaRegistro))
+            {
+                <li>
+                    <a asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">
+                        <span class="fa-num">N.º @a.IdAlquiler</span>
+                        <span class="fa-texto">
+                            <strong>@(a.Vestidos ?? "Sin vestidos")</strong>
+                            <span>@a.FechaInicio.Fecha() – @a.FechaFin.Fecha()</span>
+                        </span>
+                        <span class="fa-total">@a.Total.Bs()</span>
+                        <partial name="_Badge" model="a.Estado" />
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>

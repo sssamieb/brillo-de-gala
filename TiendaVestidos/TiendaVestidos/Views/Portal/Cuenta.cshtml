@@ -1,0 +1,44 @@
+@model Cliente?
+@{
+    ViewData["Title"] = "Mi cuenta";
+}
+<div class="encabezado">
+    <div>
+        <h1>Mi cuenta</h1>
+        <p class="sub">Sus datos como cliente de la tienda. Para corregirlos, pídalo en el mostrador.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="panel">
+            @if (Model is null)
+            {
+                <p class="vacio mb-0">No se encontraron sus datos de cliente.</p>
+            }
+            else
+            {
+                <dl class="row ficha mb-0">
+                    <dt class="col-sm-4">Nombre</dt><dd class="col-sm-8">@Model.NombreCompleto</dd>
+                    <dt class="col-sm-4">CI</dt><dd class="col-sm-8">@Model.Ci</dd>
+                    <dt class="col-sm-4">Teléfono</dt><dd class="col-sm-8">@(Model.Telefono ?? "—")</dd>
+                    <dt class="col-sm-4">Correo</dt><dd class="col-sm-8">@(Model.Correo ?? "—")</dd>
+                    <dt class="col-sm-4">Dirección</dt><dd class="col-sm-8">@(Model.Direccion ?? "—")</dd>
+                    <dt class="col-sm-4">Cliente desde</dt><dd class="col-sm-8">@Model.FechaRegistro.Fecha()</dd>
+                </dl>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="nota mb-3">
+                <span class="circulo">@Html.Ico("key-round")</span>
+                <div>
+                    <strong>Usuario @User.Identity?.Name</strong>
+                    <p>Cambie su contraseña cuando quiera. Si la olvida, la tienda puede darle una temporal.</p>
+                </div>
+            </div>
+            <a class="btn btn-outline-secondary w-100" asp-controller="Cuenta" asp-action="Clave">Cambiar contraseña</a>
+        </div>
+    </div>
+</div>

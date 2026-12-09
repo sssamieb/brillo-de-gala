@@ -1,0 +1,53 @@
+@{
+    var accion = ViewContext.RouteData.Values["action"]?.ToString();
+    string Activo(params string[] a) => a.Contains(accion) ? "activo" : "";
+}
+@* Portal del cliente: barra arriba en la computadora y pestañas abajo en el celular. *@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | Brillo de Gala</title>
+    <partial name="_Tema" />
+</head>
+<body>
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+    <header class="portal-barra">
+        <div class="dentro">
+            <a class="marca con-logo" asp-controller="Portal" asp-action="Index"><partial name="_Logo" model="@("logo-portal")" /> Brillo de Gala</a>
+            <nav class="portal-nav" aria-label="Portal">
+                <a class="@Activo("Index", "Alquiler")" asp-controller="Portal" asp-action="Index">Mis alquileres</a>
+                <a class="@Activo("Catalogo")" asp-controller="Portal" asp-action="Catalogo">Catálogo</a>
+                <a class="@Activo("Cuenta")" asp-controller="Portal" asp-action="Cuenta">Mi cuenta</a>
+            </nav>
+            <div class="usuario">
+                <partial name="_BotonTema" model="@("")" />
+                <a class="quien-portal" asp-controller="Portal" asp-action="Cuenta" title="Mi cuenta">
+                    <span class="avatar">@User.Iniciales()</span>
+                    <span class="nombre">@User.NombrePersona()</span>
+                </a>
+                <form asp-controller="Cuenta" asp-action="Salir" method="post">
+                    <button type="submit" class="btn-icono" aria-label="Cerrar sesión" title="Cerrar sesión">@Html.Ico("log-out")</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main id="contenido" class="portal-contenido">
+        <partial name="_Mensajes" />
+        @RenderBody()
+    </main>
+
+    <nav class="tabs-movil" aria-label="Portal">
+        <a class="@Activo("Index", "Alquiler")" asp-controller="Portal" asp-action="Index">@Html.Ico("calendar-days")Alquileres</a>
+        <a class="@Activo("Catalogo")" asp-controller="Portal" asp-action="Catalogo">@Html.Ico("search")Catálogo</a>
+        <a class="@Activo("Cuenta")" asp-controller="Portal" asp-action="Cuenta">@Html.Ico("user")Mi cuenta</a>
+    </nav>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

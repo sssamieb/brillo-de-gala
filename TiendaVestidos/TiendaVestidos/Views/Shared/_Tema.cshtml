@@ -1,0 +1,16 @@
+@* Pone el modo claro u oscuro antes de pintar la página: lo guardado o, si no hay, el del sistema. *@
+<script>
+    (function () {
+        var t = null;
+        try { t = localStorage.getItem("tema"); } catch (e) { }
+        if (t !== "claro" && t !== "oscuro") t = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+        document.documentElement.setAttribute("data-tema", t);
+        document.documentElement.setAttribute("data-bs-theme", t === "oscuro" ? "dark" : "light");
+    })();
+</script>
+<link rel="preload" href="~/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="~/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+<meta name="theme-color" content="#121937" />
+<link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />

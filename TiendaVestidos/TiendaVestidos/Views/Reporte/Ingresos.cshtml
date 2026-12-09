@@ -1,0 +1,60 @@
+@model ReporteIngresos
+@{ ViewData["Title"] = "Ingresos por alquiler"; }
+<div class="encabezado"><div><h1>Ingresos por alquiler</h1>
+<p class="sub">Suma de pagos ANTICIPO y ALQUILER. No incluye garantías, devoluciones de garantía ni multas.</p></div></div>
+<partial name="_Errores" />
+<form method="get" class="filtros row g-2 align-items-end">
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="desde">Desde</label>
+        <input class="form-control" type="date" id="desde" name="desde" value="@Model.Desde.Iso()" />
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label" for="hasta">Hasta (inclusive)</label>
+        <input class="form-control" type="date" id="hasta" name="hasta" value="@Model.Hasta.Iso()" />
+    </div>
+    <div class="col-auto"><button class="btn btn-primary">Consultar</button></div>
+</form>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card cifra destacada mb-3"><div class="card-body">
+            <div class="valor">@Model.Total.Bs()</div>
+            <div class="etiqueta">Ingresos del @Model.Desde.Fecha() al @Model.Hasta.Fecha()</div>
+        </div></div>
+        <div class="card">
+            <div class="card-header">Por método de pago</div>
+            <table class="table mb-0">
+                <thead><tr><th>Método</th><th class="num">Anticipos</th><th class="num">Alquiler</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                @foreach (var m in Model.PorMetodo)
+                {
+                    <tr><td>@Estados.Texto(m.Metodo)</td><td class="num">@m.Anticipos.Bs()</td><td class="num">@m.Alquileres.Bs()</td><td class="num fw-semibold">@((m.Anticipos + m.Alquileres).Bs())</td></tr>
+                }
+                </tbody>
+            </table>
+            @if (Model.PorMetodo.Count == 0) { <p class="vacio">Sin ingresos en el intervalo.</p> }
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">Pagos incluidos (@Model.Pagos.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Fecha</th><th>Alquiler</th><th>Cliente</th><th>Concepto</th><th>Método</th><th class="num">Monto</th></tr></thead>
+                    <tbody>
+                    @foreach (var p in Model.Pagos)
+                    {
+                        <tr>
+                            <td class="small text-nowrap">@p.FechaPago.Fecha()</td>
+                            <td><a asp-controller="Alquiler" asp-action="Details" asp-route-id="@p.IdAlquiler">N.º @p.IdAlquiler</a></td>
+                            <td>@p.Cliente</td>
+                            <td>@Estados.Texto(p.Concepto)</td>
+                            <td>@Estados.Texto(p.MetodoPago)</td>
+                            <td class="num">@p.Monto.Bs()</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

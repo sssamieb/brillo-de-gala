@@ -1,0 +1,48 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TiendaVestidos.Data;
+using TiendaVestidos.Models;
+using TiendaVestidos.Services;
+
+namespace TiendaVestidos.Controllers;
+
+[Authorize(Roles = Roles.Personal)]
+public class PagoController(PagoRepositorio repo, PagoService servicio, AlquilerRepositorio alquileres) : BaseController
+{
+    public async Task<IActionResult> Index(int? idAlquiler, string? concepto, string? metodo)
+    {
+        ViewBag.IdAlquiler = idAlquiler;
+        ViewBag.Concepto = concepto;
+        ViewBag.Metodo = metodo;
+        return View(await repo.ListarAsync(idAlquiler, concepto, metodo));
+    }
+
+    // Se registra siempre sobre un alquiler: /Pago/Create?idAlquiler=5
+    public async Task<IActionResult> Create(int idAlquiler, string? concepto)
+    {
+        var pago = new Pago { IdAlquiler = idAlquiler, Concepto = concepto ?? Estados.Pago.Anticipo };
+        return await FormularioAsync(pago);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(Pago pago)
+    {
+        if (!ModelState.IsValid) return await FormularioAsync(pago);
+        var resultado = await servicio.RegistrarAsync(pago);
+        if (!resultado.Exito)
+        {
+            AgregarErrores(resultado);
+            return await FormularioAsync(pago);
+        }
+        Exito(resultado.Mensaje);
+        return RedirectToAction("Details", "Alquiler", new { id = pago.IdAlquiler });
+    }
+
+    private async Task<IActionResult> FormularioAsync(Pago pago)
+    {
+        var resumen = await alquileres.ResumenAsync(pago.IdAlquiler);
+        if (resumen is null) return NotFound();
+        ViewBag.Resumen = resumen;
+        return View(pago);
+    }
+}

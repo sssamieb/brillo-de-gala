@@ -1,0 +1,7 @@
+@model Vestido
+@{ ViewData["Title"] = Model.Nombre; }
+<a class="small fw-semibold d-inline-flex align-items-center gap-1 mb-3" asp-action="Index">@Html.Ico("arrow-left") Vestidos</a>
+<div class="panel ficha-pagina">
+    <partial name="_Ficha" model="Model" view-data='new ViewDataDictionary(ViewData) { ["EnPagina"] = true }' />
+    <div class="ficha-botones"><partial name="_FichaBotones" model="Model" /></div>
+</div>

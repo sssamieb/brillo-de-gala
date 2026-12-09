@@ -1,0 +1,89 @@
+@model PortalInicio
+@{
+    ViewData["Title"] = "Mis alquileres";
+    var p = Model.Proximo;
+    var cultura = new System.Globalization.CultureInfo("es-BO");
+    string Larga(DateOnly? f) => f is DateOnly d ? d.ToString("dddd d 'de' MMMM", cultura) : "—";
+}
+
+<div class="mb-4">
+    <h1 class="portal-saludo">Hola, @User.PrimerNombre()</h1>
+    <p class="text-muted mt-2 mb-0">Aquí ve sus alquileres, lo que ya pagó y lo que falta.</p>
+</div>
+
+@if (p is not null)
+{
+    var a = p.Alquiler;
+    var r = p.Resumen;
+    var entregado = a.Estado == Estados.Alquiler.Entregado;
+    <section class="panel mb-4" aria-labelledby="tProximo">
+        <div class="proximo">
+            <div class="vestido-muestra" aria-hidden="true">@Html.Ico("vestido")</div>
+            <div>
+                <h2 id="tProximo" class="h6 text-muted mb-1">@(entregado ? "Vestido que tiene ahora" : "Su próximo alquiler")</h2>
+                <p class="fecha">@(entregado ? "Devolver el " + Larga(a.FechaFin) : "Retirar el " + Larga(a.FechaInicio))</p>
+                <ul class="list-unstyled mb-3">
+                    @foreach (var d in a.Detalles.Where(d => d.Estado != Estados.Detalle.Cancelado))
+                    {
+                        <li class="mb-1"><strong>@d.NombreVestido</strong> <span class="text-muted">· @d.CodigoVestido · @d.Dias @(d.Dias == 1 ? "día" : "días")</span></li>
+                    }
+                </ul>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <partial name="_Badge" model="a.Estado" />
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Alquiler" asp-route-id="@a.IdAlquiler">Ver detalle del N.º @a.IdAlquiler</a>
+                </div>
+            </div>
+            @if (r is not null)
+            {
+                <div class="cuentas-caja">
+                    <div class="fila"><span>Total del alquiler</span><span>@r.TotalAlquiler.Bs()</span></div>
+                    <div class="fila"><span>Pagado</span><span>@r.PagadoAlquiler.Bs()</span></div>
+                    <div class="fila fw-bold"><span>Falta pagar</span><span class="@(r.SaldoAlquiler > 0 ? "saldo-pendiente" : "saldo-ok")">@r.SaldoAlquiler.Bs()</span></div>
+                    <hr class="my-2" />
+                    <div class="fila"><span>Garantía</span><span>@r.GarantiaExigida.Bs()</span></div>
+                    <p class="small text-muted mb-0 mt-1">La garantía se devuelve cuando el vestido vuelve en buen estado.</p>
+                </div>
+            }
+        </div>
+    </section>
+}
+else
+{
+    <section class="panel mb-4 vacio">
+        @Html.Ico("sparkles")
+        <p class="mb-3">No tiene alquileres por retirar ni vestidos en casa.</p>
+        <a class="btn btn-primary" asp-action="Catalogo">Ver vestidos libres</a>
+    </section>
+}
+
+<section aria-labelledby="tHistorial">
+    <div class="seccion-cabeza"><h2 id="tHistorial">Historial</h2></div>
+    @if (Model.Historial.Count == 0)
+    {
+        <div class="panel vacio">Todavía no tiene alquileres. Cuando alquile en la tienda, aparecerán aquí.</div>
+    }
+    else
+    {
+        <div class="tabla">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>N.º</th><th>Vestidos</th><th>Fechas</th><th>Estado</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead>
+                    <tbody>
+                        @foreach (var f in Model.Historial)
+                        {
+                            var saldo = f.Resumen?.SaldoAlquiler ?? 0;
+                            <tr>
+                                <td><a asp-action="Alquiler" asp-route-id="@f.Alquiler.IdAlquiler">@f.Alquiler.IdAlquiler</a></td>
+                                <td>@f.Alquiler.Vestidos</td>
+                                <td class="text-nowrap">@f.Alquiler.FechaInicio.Fecha() – @f.Alquiler.FechaFin.Fecha()</td>
+                                <td><partial name="_Badge" model="f.Alquiler.Estado" /></td>
+                                <td class="num">@f.Alquiler.Total.Bs()</td>
+                                <td class="num @(saldo > 0 ? "saldo-pendiente" : "saldo-ok")">@saldo.Bs()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

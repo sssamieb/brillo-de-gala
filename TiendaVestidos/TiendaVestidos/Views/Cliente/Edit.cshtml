@@ -1,0 +1,4 @@
+@model Cliente
+@{ ViewData["Title"] = "Editar cliente"; }
+<div class="encabezado"><div><h1>Editar cliente</h1><p class="sub">@Model.NombreCompleto · registrado el @Model.FechaRegistro.Fecha()</p></div></div>
+<partial name="_Form" model="Model" />

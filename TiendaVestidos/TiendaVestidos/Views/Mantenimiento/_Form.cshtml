@@ -1,0 +1,59 @@
+@model Mantenimiento
+@{ var vestidos = (List<Vestido>)ViewBag.Vestidos; var nuevo = Model.IdMantenimiento == 0; }
+<partial name="_Errores" />
+<form method="post" novalidate class="card" style="max-width: 860px"><div class="card-body">
+    <input type="hidden" asp-for="IdMantenimiento" />
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label asp-for="IdVestido" class="form-label">Vestido *</label>
+            @if (nuevo)
+            {
+                <select asp-for="IdVestido" class="form-select">
+                    <option value="0">Elija un vestido…</option>
+                    @foreach (var v in vestidos) { <option value="@v.IdVestido">@v.Codigo · @v.Nombre · @Estados.Texto(v.Estado)</option> }
+                </select>
+            }
+            else
+            {
+                <input type="hidden" asp-for="IdVestido" />
+                <input class="form-control" value="@Model.CodigoVestido · @Model.NombreVestido" disabled />
+            }
+            <span asp-validation-for="IdVestido"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Tipo" class="form-label">Tipo *</label>
+            <select asp-for="Tipo" class="form-select">
+                @foreach (var t in Estados.Mantenimiento.Tipos) { <option value="@t">@Estados.Texto(t)</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="FechaInicio" class="form-label">Fecha de inicio *</label>
+            <input asp-for="FechaInicio" class="form-control" type="date" />
+            <span asp-validation-for="FechaInicio"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="FechaFin" class="form-label">Fecha de fin <span class="text-muted small">(prevista o real)</span></label>
+            <input asp-for="FechaFin" class="form-control" type="date" />
+            <div class="form-text">Vacía = sin fecha de cierre.</div>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Estado" class="form-label">Estado *</label>
+            <select asp-for="Estado" class="form-select">
+                @foreach (var e in Estados.Mantenimiento.Todos) { <option value="@e">@Estados.Texto(e)</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Costo" class="form-label">Costo (Bs)</label>
+            <input asp-for="Costo" class="form-control" type="number" step="0.01" min="0" />
+            <span asp-validation-for="Costo"></span>
+        </div>
+        <div class="col-md-8">
+            <label asp-for="Descripcion" class="form-label">Descripción</label>
+            <input asp-for="Descripcion" class="form-control" />
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary">Guardar</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </div>
+</div></form>

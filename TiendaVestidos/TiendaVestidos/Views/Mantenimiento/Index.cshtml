@@ -1,0 +1,107 @@
+@model List<Mantenimiento>
+@{
+    ViewData["Title"] = "Vestidos en arreglo";
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var estado = (string?)ViewBag.Estado;
+    var abiertos = Model.Where(m => m.Abierto).ToList();
+    var terminados = Model.Where(m => !m.Abierto).ToList();
+    string Dias(int n) => n == 1 ? "1 día" : $"{n} días";
+    // Mismas palabras que las pastillas de arriba.
+    (string Texto, string Tono) Etiqueta(Mantenimiento m) =>
+        m.Estado == Estados.Mantenimiento.Finalizado ? ("Terminado", "success")
+        : m.FechaInicio > hoy ? ("Programado", "info")
+        : m.Estado == Estados.Mantenimiento.Pendiente ? ("Por empezar", "info")
+        : ("En arreglo", "warning");
+    var opciones = new (string? Valor, string Texto)[] { (null, "Todos"), (Estados.Mantenimiento.Pendiente, "Por empezar"), (Estados.Mantenimiento.EnProceso, "En arreglo"), (Estados.Mantenimiento.Finalizado, "Terminados") };
+}
+<div class="encabezado">
+    <div>
+        <a class="small fw-semibold d-inline-flex align-items-center gap-1 mb-2" asp-controller="Vestido" asp-action="Index">@Html.Ico("arrow-left") Vestidos</a>
+        <h1>Vestidos en arreglo</h1>
+        <p class="sub" data-conteo aria-live="polite">@abiertos.Count @(abiertos.Count == 1 ? "vestido está" : "vestidos están") en lavado o arreglo. Mientras tanto no se pueden alquilar.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">@Html.Ico("wrench") Mandar a arreglo</a>
+</div>
+
+<form method="get" class="filtros-chips" data-en-vivo>
+    <div class="chips" role="radiogroup" aria-label="Mostrar">
+        @foreach (var (valor, texto) in opciones)
+        {
+            <label class="chip">
+                <input type="radio" name="estado" value="@(valor ?? "")" checked="@(estado == valor || (valor is null && string.IsNullOrEmpty(estado)))" />
+                <span>@texto</span>
+            </label>
+        }
+    </div>
+    <select class="form-select w-auto" name="tipo" aria-label="Tipo de arreglo">
+        <option value="">Lavado, reparación y ajuste</option>
+        @foreach (var t in Estados.Mantenimiento.Tipos) { <option value="@t" selected="@(ViewBag.Tipo == t)">Solo @Estados.Texto(t).ToLower()</option> }
+    </select>
+    <button class="btn btn-outline-primary" data-sin-js>Mostrar</button>
+</form>
+
+<div data-resultados>
+@if (Model.Count == 0)
+{
+    <div class="panel vacio">@Html.Ico("circle-check")No hay arreglos para mostrar.</div>
+}
+@foreach (var (titulo, lista) in new[] { ("Ahora en arreglo", abiertos), ("Terminados", terminados) })
+{
+    if (lista.Count == 0) { continue; }
+    if (abiertos.Count > 0 && terminados.Count > 0) { <h2 class="seccion-titulo">@titulo</h2> }
+    <div class="rejilla-arreglos">
+        @foreach (var m in lista)
+        {
+            var tono = ColoresVestido.De(m.ColorVestido);
+            var dias = (m.FechaFin ?? hoy).DayNumber - m.FechaInicio.DayNumber;
+            <article class="arreglo @(m.Abierto ? "" : "terminado")">
+                <div class="arreglo-cabeza">
+                    <span class="muestra-chica @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex" aria-hidden="true">@Html.Ico("vestido")</span>
+                    <div class="arreglo-vestido">
+                        <a class="fw-semibold" asp-controller="Vestido" asp-action="Details" asp-route-id="@m.IdVestido" data-ficha="@Url.Action("Details", "Vestido", new { id = m.IdVestido })">@m.NombreVestido</a>
+                        <span>@m.CodigoVestido · @m.ColorVestido</span>
+                    </div>
+                </div>
+                <div class="arreglo-tipo">
+                    @Html.Ico("wrench")
+                    <span class="arreglo-texto"><strong>@Estados.Texto(m.Tipo)</strong>@(string.IsNullOrWhiteSpace(m.Descripcion) ? "" : $": {m.Descripcion}")</span>
+                    @{ var et = Etiqueta(m); }
+                    <span class="etiqueta-estado tono-@et.Tono">@et.Texto</span>
+                </div>
+                <dl class="arreglo-datos">
+                    <div><dt>Desde</dt><dd>@m.FechaInicio.Fecha()</dd></div>
+                    <div><dt>Hasta</dt><dd>@(m.FechaFin is null ? "Sin fecha" : m.FechaFin.Fecha())</dd></div>
+                    <div><dt>Costo</dt><dd>@m.Costo.Bs()</dd></div>
+                </dl>
+                @if (m.Abierto)
+                {
+                    <p class="arreglo-nota">
+                        @if (m.FechaInicio > hoy) { <text>Empieza en @Dias(m.FechaInicio.DayNumber - hoy.DayNumber).</text> }
+                        else if (m.FechaFin is { } fin && fin < hoy) { <span class="text-danger">Debía terminar hace @Dias(hoy.DayNumber - fin.DayNumber).</span> }
+                        else if (dias == 0) { <text>Empezó hoy.</text> }
+                        else { <text>Lleva @Dias(dias).</text> }
+                    </p>
+                    <div class="arreglo-acciones">
+                        @if (m.Estado == Estados.Mantenimiento.Pendiente)
+                        {
+                            <form method="post" asp-action="Iniciar" asp-route-id="@m.IdMantenimiento">
+                                <button class="btn btn-sm btn-primary">@Html.Ico("wrench") Empezar arreglo</button>
+                            </form>
+                        }
+                        else if (m.FechaInicio <= hoy)
+                        {
+                            <form method="post" asp-action="Finalizar" asp-route-id="@m.IdMantenimiento">
+                                <button class="btn btn-sm btn-primary">@Html.Ico("check") Ya está listo</button>
+                            </form>
+                        }
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@m.IdMantenimiento">@Html.Ico("pencil") Cambiar</a>
+                    </div>
+                }
+            </article>
+        }
+    </div>
+}
+</div>
+<p class="small text-muted mt-3">
+    Un vestido en arreglo no se puede alquilar en esas fechas. Al tocar «Ya está listo», el vestido vuelve a estar disponible.
+</p>

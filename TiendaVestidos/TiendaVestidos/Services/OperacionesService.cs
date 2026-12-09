@@ -1,0 +1,256 @@
+using TiendaVestidos.Data;
+using TiendaVestidos.Models;
+using static TiendaVestidos.Services.Formato;
+
+namespace TiendaVestidos.Services;
+
+// Pagos: controla que no se cobre ni se devuelva de más.
+// El alquiler, la garantía y las multas se controlan por separado.
+public sealed class PagoService(Db db)
+{
+    public async Task<Resultado> RegistrarAsync(Pago p)
+    {
+        var errores = new List<string>();
+        if (!Estados.Pago.Metodos.Contains(p.MetodoPago)) errores.Add("El método de pago no es válido.");
+        if (!Estados.Pago.Conceptos.Contains(p.Concepto)) errores.Add("El concepto del pago no es válido.");
+        if (p.Monto <= 0) errores.Add("El monto debe ser mayor a cero.");
+        if (Decimal.Round(p.Monto, 2) != p.Monto) errores.Add("El monto admite hasta dos decimales.");
+        if (p.MetodoPago != "EFECTIVO" && string.IsNullOrWhiteSpace(p.Referencia))
+            errores.Add("Para pagos por QR, transferencia o tarjeta escriba la referencia (número de transacción).");
+        if (errores.Count > 0) return Resultado.Error(errores);
+
+        await using var cn = await db.AbrirAsync();
+        await using var tx = await cn.BeginTransactionAsync();
+
+        // Se bloquea el alquiler para que dos pagos simultáneos no superen el saldo.
+        var estado = await AlquilerRepositorio.EstadoBloqueadoAsync(cn, tx, p.IdAlquiler);
+        if (estado is null) return Resultado.Error("El alquiler no existe.");
+        var r = (await AlquilerRepositorio.ResumenAsync(cn, tx, p.IdAlquiler))!;
+
+        if (estado == Estados.Alquiler.Cancelado && p.Concepto != Estados.Pago.DevolucionGarantia)
+            return Resultado.Error("El alquiler está cancelado: solo se puede registrar la devolución de la garantía.");
+
+        string? error = p.Concepto switch
+        {
+            Estados.Pago.Anticipo when estado != Estados.Alquiler.Reservado =>
+                "El anticipo se cobra antes de la entrega (alquiler RESERVADO). Use el concepto ALQUILER.",
+            Estados.Pago.Anticipo or Estados.Pago.Alquiler when r.SaldoAlquiler <= 0 =>
+                "El alquiler ya está pagado por completo.",
+            Estados.Pago.Anticipo or Estados.Pago.Alquiler when p.Monto > r.SaldoAlquiler =>
+                $"El monto supera el saldo pendiente del alquiler ({Bs(r.SaldoAlquiler)}).",
+            Estados.Pago.Garantia when estado == Estados.Alquiler.Finalizado =>
+                "La garantía se cobra antes o al entregar los vestidos; este alquiler ya está FINALIZADO.",
+            Estados.Pago.Garantia when r.GarantiaPorCobrar <= 0 =>
+                "La garantía de este alquiler ya fue cobrada por completo.",
+            Estados.Pago.Garantia when p.Monto > r.GarantiaPorCobrar =>
+                $"El monto supera la garantía pendiente de cobro ({Bs(r.GarantiaPorCobrar)}).",
+            Estados.Pago.DevolucionGarantia when estado == Estados.Alquiler.Entregado =>
+                "La garantía se devuelve cuando los vestidos vuelven a la tienda (registre antes las devoluciones).",
+            Estados.Pago.DevolucionGarantia when r.GarantiaEnCaja <= 0 =>
+                "No hay garantía cobrada para devolver.",
+            Estados.Pago.DevolucionGarantia when p.Monto > r.GarantiaEnCaja =>
+                $"No se puede devolver más de la garantía cobrada que queda ({Bs(r.GarantiaEnCaja)}).",
+            Estados.Pago.Multa when r.MultasPendientes <= 0 =>
+                "El alquiler no tiene multas pendientes de pago.",
+            Estados.Pago.Multa when p.Monto > r.MultasPendientes =>
+                $"El monto supera las multas pendientes ({Bs(r.MultasPendientes)}).",
+            _ => null
+        };
+        if (error is not null) return Resultado.Error(error);
+
+        var id = await PagoRepositorio.InsertarAsync(cn, tx, p);
+        await tx.CommitAsync();
+
+        var saldo = p.Concepto is Estados.Pago.Anticipo or Estados.Pago.Alquiler
+            ? $" Saldo pendiente del alquiler: {Bs(r.SaldoAlquiler - p.Monto)}." : "";
+        return Resultado.Ok(id, $"Pago {Estados.Texto(p.Concepto).ToLower()} de {Bs(p.Monto)} registrado.{saldo}");
+    }
+}
+
+// Devoluciones: una por detalle entregado. Cambia el detalle a DEVUELTO,
+// manda la prenda a mantenimiento si volvió manchada o dañada y finaliza el alquiler cuando corresponde.
+public sealed class DevolucionService(Db db)
+{
+    public async Task<Resultado> RegistrarAsync(Devolucion d, bool enviarAMantenimiento)
+    {
+        if (!Estados.Devolucion.EstadosVestido.Contains(d.EstadoVestido))
+            return Resultado.Error("El estado del vestido no es válido.");
+
+        await using var cn = await db.AbrirAsync();
+        await using var tx = await cn.BeginTransactionAsync();
+
+        var detalles = await Db.ListarAsync(cn, tx, """
+            SELECT d.estado, d.id_alquiler, d.id_vestido, d.fecha_inicio, d.fecha_fin, v.nombre,
+                   EXISTS (SELECT 1 FROM devolucion x WHERE x.id_detalle = d.id_detalle) AS tiene_devolucion
+            FROM detalle_alquiler d JOIN vestido v ON v.id_vestido = d.id_vestido
+            WHERE d.id_detalle = @id
+            FOR UPDATE OF d
+            """, r => new DetalleADevolver(r.Valor<string>("estado"), r.Valor<int>("id_alquiler"), r.Valor<int>("id_vestido"),
+                       r.Valor<DateOnly>("fecha_inicio"), r.Valor<DateOnly>("fecha_fin"), r.Valor<string>("nombre"),
+                       r.Valor<bool>("tiene_devolucion")),
+            ("id", d.IdDetalle));
+        if (detalles.Count == 0) return Resultado.Error("El detalle de alquiler no existe.");
+        var x = detalles[0];
+
+        var errores = new List<string>();
+        if (x.TieneDevolucion) errores.Add($"{x.Nombre}: este vestido ya tiene una devolución registrada.");
+        else if (x.Estado != Estados.Detalle.Entregado)
+            errores.Add($"{x.Nombre}: está {Estados.Texto(x.Estado).ToLower()}; solo se recibe un vestido que salió de la tienda.");
+        if (d.FechaDevolucion < x.Inicio) errores.Add($"La fecha de devolución no puede ser anterior al inicio del alquiler ({F(x.Inicio)}).");
+        if (d.FechaDevolucion > Hoy) errores.Add("La fecha de devolución no puede ser futura.");
+        if (d.MultaRetraso < 0 || d.MultaDanio < 0) errores.Add("Las multas no pueden ser negativas.");
+        if (Decimal.Round(d.MultaRetraso, 2) != d.MultaRetraso || Decimal.Round(d.MultaDanio, 2) != d.MultaDanio)
+            errores.Add("Las multas admiten hasta dos decimales.");
+        if (d.MultaRetraso > 0 && d.FechaDevolucion <= x.Fin)
+            errores.Add($"No corresponde multa por retraso: se devuelve hasta la fecha prevista ({F(x.Fin)}).");
+        if (d.MultaDanio > 0 && d.EstadoVestido == "BUENO")
+            errores.Add("Si el vestido volvió en buen estado, no corresponde multa por daño.");
+        if (errores.Count > 0) return Resultado.Error(errores);
+
+        await DevolucionRepositorio.InsertarAsync(cn, tx, d);
+        await Db.EjecutarAsync(cn, tx, "UPDATE detalle_alquiler SET estado = 'DEVUELTO' WHERE id_detalle = @id", ("id", d.IdDetalle));
+
+        var mensajes = new List<string> { $"{x.Nombre} quedó recibido." };
+
+        // Prenda manchada -> LAVADO; dañada -> REPARACION. Queda en estado MANTENIMIENTO hasta finalizarlo.
+        if (enviarAMantenimiento && d.EstadoVestido != "BUENO")
+        {
+            var tipo = d.EstadoVestido == "MANCHADO" ? "LAVADO" : "REPARACION";
+            await MantenimientoRepositorio.InsertarAsync(cn, tx, new Mantenimiento
+            {
+                IdVestido = x.IdVestido, Tipo = tipo, FechaInicio = d.FechaDevolucion, Costo = 0,
+                Estado = Estados.Mantenimiento.Pendiente,
+                Descripcion = $"Generado al devolver el alquiler N.º {x.IdAlquiler}: vestido {Estados.Texto(d.EstadoVestido).ToLower()}.",
+            });
+            await MantenimientoRepositorio.SincronizarEstadoVestidoAsync(cn, tx, x.IdVestido);
+            mensajes.Add($"Se creó un mantenimiento de {Estados.Texto(tipo).ToLower()} pendiente.");
+        }
+
+        // Si ya no quedan vestidos reservados ni entregados, el alquiler se FINALIZA (cierre de la entrega física).
+        var pendientes = await Db.EscalarAsync<int>(cn, tx, """
+            SELECT COUNT(*)::int FROM detalle_alquiler WHERE id_alquiler = @id AND estado IN ('RESERVADO', 'ENTREGADO')
+            """, ("id", x.IdAlquiler));
+        if (pendientes == 0)
+        {
+            await AlquilerRepositorio.CambiarEstadoAsync(cn, tx, x.IdAlquiler, Estados.Alquiler.Finalizado);
+            mensajes.Add($"Volvieron todos los vestidos: el alquiler N.º {x.IdAlquiler} quedó terminado.");
+        }
+        else mensajes.Add($"Faltan {pendientes.Contar("vestido", "vestidos")} por devolver en el alquiler N.º {x.IdAlquiler}.");
+
+        var multa = d.MultaRetraso + d.MultaDanio;
+        if (multa > 0) mensajes.Add($"Hay una multa de {Bs(multa)}: cóbrela con «Cobrar» en el alquiler.");
+
+        await tx.CommitAsync();
+        return Resultado.Ok(x.IdAlquiler, string.Join(" ", mensajes));
+    }
+
+    private sealed record DetalleADevolver(string Estado, int IdAlquiler, int IdVestido, DateOnly Inicio, DateOnly Fin, string Nombre, bool TieneDevolucion);
+}
+
+// Mantenimiento: valida fechas y choques con alquileres, y coordina el estado de la prenda.
+public sealed class MantenimientoService(Db db)
+{
+    public async Task<Resultado> RegistrarAsync(Mantenimiento m) => await GuardarAsync(m, nuevo: true);
+
+    public async Task<Resultado> ActualizarAsync(Mantenimiento m) => await GuardarAsync(m, nuevo: false);
+
+    // Deshacer «Ya está listo»: el arreglo vuelve a como estaba (estado y fecha de fin anteriores).
+    public async Task<Resultado> ReabrirAsync(int id, string estado, DateOnly? fechaFin)
+    {
+        var m = await new MantenimientoRepositorio(db).ObtenerAsync(id);
+        if (m is null || m.Estado != Estados.Mantenimiento.Finalizado) return Resultado.Error("Ya no se puede deshacer: el arreglo no está terminado.");
+        if (estado != Estados.Mantenimiento.Pendiente && estado != Estados.Mantenimiento.EnProceso) return Resultado.Error("No se puede deshacer.");
+        m.Estado = estado;
+        m.FechaFin = fechaFin;
+        return await GuardarAsync(m, nuevo: false, reabrir: true);
+    }
+
+    private async Task<Resultado> GuardarAsync(Mantenimiento m, bool nuevo, bool reabrir = false)
+    {
+        await using var cn = await db.AbrirAsync();
+        await using var tx = await cn.BeginTransactionAsync();
+
+        var vestidos = await Disponibilidad.BloquearVestidosAsync(cn, tx, [m.IdVestido]);
+        if (vestidos.Count == 0) return Resultado.Error("El vestido no existe.");
+        var v = vestidos[0];
+
+        if (!nuevo)
+        {
+            var anterior = await Db.EscalarAsync<string?>(cn, tx,
+                "SELECT estado FROM mantenimiento WHERE id_mantenimiento = @id FOR UPDATE", ("id", m.IdMantenimiento));
+            if (anterior is null) return Resultado.Error("El mantenimiento no existe.");
+            if (anterior == Estados.Mantenimiento.Finalizado && !reabrir)
+                return Resultado.Error("Este arreglo ya está terminado y no se puede cambiar.");
+        }
+
+        var errores = await ValidarAsync(cn, tx, m, v.Nombre, v.Estado);
+        if (errores.Count > 0) return Resultado.Error(errores);
+
+        var id = m.IdMantenimiento;
+        if (nuevo) id = await MantenimientoRepositorio.InsertarAsync(cn, tx, m);
+        else await MantenimientoRepositorio.ActualizarAsync(cn, tx, m);
+        await MantenimientoRepositorio.SincronizarEstadoVestidoAsync(cn, tx, m.IdVestido);
+        var estadoVestido = await Db.EscalarAsync<string>(cn, tx, "SELECT estado FROM vestido WHERE id_vestido = @id", ("id", m.IdVestido));
+        await tx.CommitAsync();
+
+        return Resultado.Ok(id, $"{(nuevo ? "Arreglo registrado" : "Arreglo guardado")}: {v.Nombre} {(estadoVestido == Estados.Vestido.Mantenimiento ? "está en arreglo y no se puede alquilar por ahora" : "se puede alquilar")}.");
+    }
+
+    private static async Task<List<string>> ValidarAsync(Npgsql.NpgsqlConnection cn, Npgsql.NpgsqlTransaction tx, Mantenimiento m, string nombre, string estadoVestido)
+    {
+        var errores = new List<string>();
+        if (!Estados.Mantenimiento.Tipos.Contains(m.Tipo)) errores.Add("El tipo de mantenimiento no es válido.");
+        if (!Estados.Mantenimiento.Todos.Contains(m.Estado)) errores.Add("El estado del mantenimiento no es válido.");
+        if (m.FechaFin is DateOnly fin && fin < m.FechaInicio) errores.Add("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        if (m.Costo < 0) errores.Add("El costo no puede ser negativo.");
+        if (Decimal.Round(m.Costo, 2) != m.Costo) errores.Add("El costo admite hasta dos decimales.");
+
+        if (m.Estado == Estados.Mantenimiento.Finalizado)
+        {
+            if (m.FechaFin is null) errores.Add("Para marcarlo como terminado indique la fecha en que se terminó.");
+            else if (m.FechaFin > Hoy) errores.Add("No se puede finalizar con una fecha de fin futura.");
+        }
+        else
+        {
+            if (estadoVestido == Estados.Vestido.Baja) errores.Add($"{nombre} está dado de baja; no se le programan arreglos.");
+            if (m.Estado == Estados.Mantenimiento.EnProceso && m.FechaInicio > Hoy)
+                errores.Add("Un arreglo que ya empezó no puede tener fecha de inicio futura; déjelo «por empezar».");
+
+            // Un mantenimiento abierto no puede chocar con reservas o entregas del vestido.
+            foreach (var c in await Disponibilidad.AlquileresQueSeCruzanAsync(cn, tx, m.IdVestido, m.FechaInicio, m.FechaFin))
+                errores.Add($"{nombre} está {Estados.Texto(c.Estado).ToLower()} del {F(c.Inicio)} al {F(c.Fin!.Value)} (alquiler N.º {c.Id}); " +
+                            "elija otras fechas o espere la devolución.");
+        }
+        return errores;
+    }
+
+    // PENDIENTE -> EN_PROCESO (si estaba programado a futuro, empieza hoy).
+    public async Task<Resultado> IniciarAsync(int id)
+    {
+        var m = await ObtenerAbiertoAsync(id);
+        if (m is null) return Resultado.Error("El mantenimiento no existe o ya está finalizado.");
+        if (m.Estado != Estados.Mantenimiento.Pendiente) return Resultado.Error("Este arreglo ya empezó.");
+        if (m.FechaInicio > Hoy) m.FechaInicio = Hoy;
+        if (m.FechaFin is DateOnly f && f < m.FechaInicio) m.FechaFin = null;
+        m.Estado = Estados.Mantenimiento.EnProceso;
+        return await ActualizarAsync(m);
+    }
+
+    // -> FINALIZADO con fecha de fin = hoy (o la fecha prevista, si ya pasó). El vestido vuelve a OPERATIVO.
+    public async Task<Resultado> FinalizarAsync(int id)
+    {
+        var m = await ObtenerAbiertoAsync(id);
+        if (m is null) return Resultado.Error("El mantenimiento no existe o ya está finalizado.");
+        if (m.FechaInicio > Hoy)
+            return Resultado.Error($"El mantenimiento empieza el {F(m.FechaInicio)}; no se puede finalizar antes de empezar.");
+        if (m.FechaFin is null || m.FechaFin > Hoy) m.FechaFin = Hoy;
+        m.Estado = Estados.Mantenimiento.Finalizado;
+        return await ActualizarAsync(m);
+    }
+
+    private async Task<Mantenimiento?> ObtenerAbiertoAsync(int id)
+    {
+        var m = await new MantenimientoRepositorio(db).ObtenerAsync(id);
+        return m is { Abierto: true } ? m : null;
+    }
+}

@@ -1,0 +1,118 @@
+@model MostradorHoy
+@{
+    ViewData["Title"] = "Mostrador de hoy";
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var cultura = new System.Globalization.CultureInfo("es-BO");
+    var fecha = DateTime.Today.ToString("dddd d 'de' MMMM", cultura);
+    fecha = char.ToUpper(fecha[0]) + fecha[1..];
+    decimal Caja(string grupo) => Model.Caja.Where(c => c.Metodo == grupo).Sum(c => c.Monto);
+    var hora = DateTime.Now.Hour;
+    var saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
+    string Cuantas(int n, string una, string varias) => n == 1 ? $"1 {una}" : $"{n} {varias}";
+    var resumen = Model.Entregas.Count + Model.Devoluciones.Count == 0
+        ? "Hoy no hay vestidos para entregar ni para recibir."
+        : $"Hoy hay {Cuantas(Model.Entregas.Count, "vestido para entregar", "vestidos para entregar")} y {Cuantas(Model.Devoluciones.Count, "para recibir", "para recibir")}.";
+    var totalCaja = Caja("EFECTIVO") + Caja("OTROS") + Caja("GARANTIA") - Caja("GARANTIA_DEVUELTA");
+}
+
+<div class="encabezado">
+    <div>
+        <h1>@saludo, @User.PrimerNombre()</h1>
+        <p class="sub">@fecha. @resumen</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-outline-secondary" asp-controller="Pago" asp-action="Create">@Html.Ico("banknote") Registrar pago</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl">
+        <section class="mb-4" aria-labelledby="tEntregas">
+            <div class="seccion-cabeza">
+                <h2 id="tEntregas">Para entregar <span class="contador">@Model.Entregas.Count</span></h2>
+                <a asp-controller="Alquiler" asp-action="Index" asp-route-estado="RESERVADO">Ver todas las reservas</a>
+            </div>
+            <div class="lista-tarjeta">
+                @foreach (var a in Model.Entregas)
+                {
+                    var saldo = Model.Saldos.GetValueOrDefault(a.IdAlquiler);
+                    var atrasada = a.FechaInicio < hoy;
+                    <div class="item">
+                        <div class="principal">
+                            <a class="num" asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">N.º @a.IdAlquiler</a>
+                            <strong>@a.Cliente</strong>
+                            <div class="detalle">@a.Vestidos · del @a.FechaInicio.Fecha() al @a.FechaFin.Fecha()@(atrasada ? " · debía salir antes" : "")</div>
+                        </div>
+                        <div class="acciones">
+                            @if (saldo > 0)
+                            {
+                                <span class="etiqueta-estado tono-warning">Saldo @saldo.Bs()</span>
+                                <a class="btn btn-sm btn-suave" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@a.IdAlquiler" asp-route-concepto="ALQUILER">Cobrar</a>
+                            }
+                            else
+                            {
+                                <span class="etiqueta-estado tono-success">Pagado</span>
+                            }
+                            <form asp-controller="Alquiler" asp-action="Entregar" asp-route-id="@a.IdAlquiler" method="post">
+                                <button type="submit" class="btn btn-sm btn-primary">@Html.Ico("package-check") Entregar</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                @if (Model.Entregas.Count == 0)
+                {
+                    <div class="vacio">@Html.Ico("calendar-check")No hay vestidos para entregar hoy.</div>
+                }
+            </div>
+        </section>
+
+        <section aria-labelledby="tDevoluciones">
+            <div class="seccion-cabeza">
+                <h2 id="tDevoluciones">Para recibir <span class="contador">@Model.Devoluciones.Count</span></h2>
+                <a asp-controller="Devolucion" asp-action="Index">Ver devoluciones</a>
+            </div>
+            <div class="lista-tarjeta">
+                @foreach (var d in Model.Devoluciones)
+                {
+                    <div class="item">
+                        <div class="principal">
+                            <a class="num" asp-controller="Alquiler" asp-action="Details" asp-route-id="@d.IdAlquiler">N.º @d.IdAlquiler</a>
+                            <strong>@d.Cliente</strong>
+                            <div class="detalle">@d.CodigoVestido @d.NombreVestido@(d.Telefono is null ? "" : " · " + d.Telefono)</div>
+                        </div>
+                        <div class="acciones">
+                            @if (d.DiasRetraso > 0)
+                            {
+                                <span class="etiqueta-estado tono-danger">@d.DiasRetraso @(d.DiasRetraso == 1 ? "día" : "días") de retraso</span>
+                            }
+                            else
+                            {
+                                <span class="etiqueta-estado tono-info">Vence hoy</span>
+                            }
+                            <a class="btn btn-sm btn-primary" asp-controller="Devolucion" asp-action="Create" asp-route-idDetalle="@d.IdDetalle">@Html.Ico("undo-2") Recibir</a>
+                        </div>
+                    </div>
+                }
+                @if (Model.Devoluciones.Count == 0)
+                {
+                    <div class="vacio">@Html.Ico("circle-check")No hay vestidos por recibir hoy.</div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <aside class="col-xl-auto">
+        <div class="panel columna-lateral">
+            <h2 class="h3 mb-3">Caja de hoy</h2>
+            <div class="cuentas-caja mb-3">
+                <div class="fila"><span>Efectivo</span><span>@Caja("EFECTIVO").Bs()</span></div>
+                <div class="fila"><span>QR, transferencia y tarjeta</span><span>@Caja("OTROS").Bs()</span></div>
+                <div class="fila"><span>Garantías cobradas</span><span>@Caja("GARANTIA").Bs()</span></div>
+                <div class="fila"><span>Garantías devueltas</span><span>− @Caja("GARANTIA_DEVUELTA").Bs()</span></div>
+                <hr class="my-2" />
+                <div class="fila fw-bold"><span>Total en caja</span><span>@totalCaja.Bs()</span></div>
+            </div>
+            <p class="small text-muted mb-0">Suma de los pagos registrados hoy en el sistema, incluidas las garantías que se guardan hasta la devolución.</p>
+        </div>
+    </aside>
+</div>

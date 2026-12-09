@@ -1,0 +1,65 @@
+@model ReporteDisponibles
+@{
+    ViewData["Title"] = "Vestidos libres por fecha";
+    var libre = new ViewDataDictionary(ViewData) { ["Libre"] = true, ["Inicio"] = Model.Inicio?.Iso(), ["Fin"] = Model.Fin?.Iso() };
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+}
+<div class="encabezado">
+    <div>
+        <a class="small fw-semibold d-inline-flex align-items-center gap-1 mb-2" asp-controller="Reporte" asp-action="Index">@Html.Ico("arrow-left") Reportes</a>
+        <h1>¿Qué vestidos están libres?</h1>
+        <p class="sub">Elija las fechas de la fiesta y verá solo los vestidos que se pueden alquilar esos días.</p>
+    </div>
+</div>
+
+<form method="get" class="filtros row g-2 align-items-end" data-en-vivo>
+    <div class="col-6 col-md-3 col-xl-2">
+        <label class="form-label" for="Inicio">Lo lleva el</label>
+        <input class="form-control" type="date" id="Inicio" name="Inicio" value="@Model.Inicio.Iso()" required />
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+        <label class="form-label" for="Fin">Lo devuelve el</label>
+        <input class="form-control" type="date" id="Fin" name="Fin" value="@Model.Fin.Iso()" required />
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+        <label class="form-label" for="IdCategoria">Categoría</label>
+        <select class="form-select" id="IdCategoria" name="IdCategoria" asp-items="@(new SelectList(ViewBag.Categorias, "Value", "Text", Model.IdCategoria))"><option value="">Todas</option></select>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+        <label class="form-label" for="IdTalla">Talla</label>
+        <select class="form-select" id="IdTalla" name="IdTalla" asp-items="@(new SelectList(ViewBag.Tallas, "Value", "Text", Model.IdTalla))"><option value="">Todas</option></select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary" data-sin-js>Ver libres</button></div>
+</form>
+
+<div data-resultados>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="panel vacio texto-alerta">@Html.Ico("circle-alert")La fecha en que lo devuelve no puede ser antes de la fecha en que lo lleva.</div>
+    }
+    @if (Model.Consultado)
+    {
+        <p class="resultado-frase" data-conteo aria-live="polite">
+            @if (Model.Vestidos.Count == 0) { <text>Ningún vestido está libre</text> }
+            else { <strong>@Model.Vestidos.Count @(Model.Vestidos.Count == 1 ? "vestido libre" : "vestidos libres")</strong> }
+            del @Model.Inicio.Fecha() al @Model.Fin.Fecha().
+        </p>
+        @if (Model.Vestidos.Count == 0)
+        {
+            <div class="panel vacio">@Html.Ico("calendar-days")Pruebe con otras fechas, o quite la categoría o la talla.</div>
+        }
+        else
+        {
+            <div class="rejilla-vestidos">
+                @foreach (var v in Model.Vestidos)
+                {
+                    <partial name="_TarjetaVestido" model="v" view-data="libre" />
+                }
+            </div>
+        }
+    }
+    else if (ViewData.ModelState.IsValid)
+    {
+        <div class="panel vacio">@Html.Ico("calendar-days")Elija las dos fechas para ver qué vestidos están libres.</div>
+    }
+</div>

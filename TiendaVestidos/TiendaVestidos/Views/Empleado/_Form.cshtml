@@ -1,0 +1,107 @@
+@model Empleado
+@{
+    var acceso = (AccesoEmpleado?)ViewBag.Acceso ?? new AccesoEmpleado();
+    var cuenta = (Usuario?)ViewBag.Cuenta;
+}
+<partial name="_Errores" />
+<form method="post" novalidate class="card"><div class="card-body">
+    <input type="hidden" asp-for="IdEmpleado" />
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="Ci" class="form-label">CI *</label>
+            <input asp-for="Ci" class="form-control" />
+            <span asp-validation-for="Ci"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Nombres" class="form-label">Nombres *</label>
+            <input asp-for="Nombres" class="form-control" />
+            <span asp-validation-for="Nombres"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Apellidos" class="form-label">Apellidos *</label>
+            <input asp-for="Apellidos" class="form-control" />
+            <span asp-validation-for="Apellidos"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Cargo" class="form-label">Cargo</label>
+            <input asp-for="Cargo" class="form-control" list="cargos" />
+            <datalist id="cargos"><option>Caja</option><option>Inventario</option><option>Ventas</option><option>Administracion</option></datalist>
+            <span asp-validation-for="Cargo"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Telefono" class="form-label">Teléfono</label>
+            <input asp-for="Telefono" class="form-control" type="tel" />
+            <span asp-validation-for="Telefono"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Salario" class="form-label">Salario (Bs)</label>
+            <input asp-for="Salario" class="form-control" type="number" step="0.01" min="0" />
+            <span asp-validation-for="Salario"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-check form-switch">
+                @if (cuenta is { Protegido: true })
+                {
+                    <input type="hidden" name="Activo" value="true" />
+                    <input class="form-check-input" type="checkbox" role="switch" checked disabled id="activoFijo" />
+                    <label class="form-check-label" for="activoFijo">Empleado activo · es el superusuario, siempre queda activo</label>
+                }
+                else
+                {
+                    <input asp-for="Activo" class="form-check-input" role="switch" />
+                    <label asp-for="Activo" class="form-check-label">Empleado activo (puede registrar alquileres)</label>
+                }
+            </div>
+        </div>
+    </div>
+
+    <fieldset class="acceso-sistema" id="acceso" data-acceso>
+        <legend>¿Va a entrar al sistema?</legend>
+        @if (cuenta is not null)
+        {
+            <p class="mb-0">
+                Ya entra como <strong>«@cuenta.NombreUsuario»</strong> (@Roles.Texto(cuenta.Rol)@(cuenta.Activo ? "" : ", cuenta bloqueada")).
+                Para darle una contraseña nueva o bloquear su cuenta, vaya a
+                <a asp-controller="Usuario" asp-action="Index" asp-route-ver="personal">Usuarios</a>.
+            </p>
+        }
+        else
+        {
+            <p class="text-muted small mb-2">Si va a usar la computadora de la tienda, elija qué puede hacer. Se le crea su usuario y una contraseña al guardar.</p>
+            <div class="segmento mb-1">
+                <input type="radio" id="accesoNo" name="Acceso.Rol" value="" checked="@(!acceso.Entra)" />
+                <label for="accesoNo">No</label>
+                <input type="radio" id="accesoEmpleado" name="Acceso.Rol" value="@Roles.Empleado" checked="@(acceso.Rol == Roles.Empleado)" />
+                <label for="accesoEmpleado">Sí, como empleado</label>
+                <input type="radio" id="accesoAdmin" name="Acceso.Rol" value="@Roles.Admin" checked="@(acceso.Rol == Roles.Admin)" />
+                <label for="accesoAdmin">Sí, como administrador</label>
+            </div>
+            @Html.ValidationMessage("Acceso.Rol", new { @class = "field-validation-error d-block" })
+            <p class="small text-muted mb-0 mt-2" data-acceso-ayuda>
+                <strong>Empleado:</strong> alquileres, cobros, devoluciones, clientes, vestidos y reportes.
+                <strong>Administrador:</strong> todo lo anterior y además usuarios, ajustes y borrar registros.
+            </p>
+            <div class="row g-3 mt-1" data-acceso-campos hidden="@(!acceso.Entra)">
+                <div class="col-md-5">
+                    <label class="form-label" for="accesoUsuario">Nombre de usuario</label>
+                    <input class="form-control" id="accesoUsuario" name="Acceso.NombreUsuario" value="@acceso.NombreUsuario" autocomplete="off" placeholder="Escriba el que quiera…" data-acceso-usuario data-sugerir-usuario data-nombres="#Nombres" data-apellidos="#Apellidos" spellcheck="false" autocapitalize="none" />
+                    @Html.ValidationMessage("Acceso.NombreUsuario", new { @class = "field-validation-error" })
+                    <div class="sugerencia-usuario" data-sugerencia hidden>Sugerencia: <strong data-sugerencia-texto></strong> <button type="button" class="btn btn-sm btn-outline-primary" data-usar-sugerencia>Usar esta</button></div>
+                    <div class="form-text">Elija el que quiera. Si lo deja vacío, se usa la sugerencia. La contraseña la genera el sistema.</div>
+                </div>
+                <div class="col-md-7 d-flex align-items-center">
+                    <div class="form-check mt-md-3">
+                        <input class="form-check-input" type="checkbox" id="accesoCambiar" name="Acceso.DebeCambiar" value="true" checked="@acceso.DebeCambiar" />
+                        <input type="hidden" name="Acceso.DebeCambiar" value="false" />
+                        <label class="form-check-label" for="accesoCambiar">Pedir que cambie la contraseña la primera vez que entre</label>
+                    </div>
+                </div>
+            </div>
+        }
+    </fieldset>
+
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary">Guardar</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </div>
+</div></form>
