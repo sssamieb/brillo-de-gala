@@ -87,8 +87,9 @@ public class PortalInicio
 // Mostrador de hoy del empleado.
 public class MostradorHoy
 {
-    public List<Alquiler> Entregas { get; set; } = [];             // reservas que empiezan hoy o ya debían entregarse
-    public Dictionary<int, decimal> Saldos { get; set; } = [];      // saldo de cada alquiler por entregar
+    public List<Alquiler> Entregas { get; set; } = [];             // reservas que empiezan hoy o mañana (se entregan desde el día anterior)
+    public List<Alquiler> NoVinieron { get; set; } = [];           // reservas cuyo día de inicio ya pasó y nadie retiró
+    public Dictionary<int, decimal> Saldos { get; set; } = [];      // lo que falta cobrar para entregar (alquiler + garantía)
     public List<PendienteDevolucion> Devoluciones { get; set; } = []; // vestidos que vencen hoy o están atrasados
     public List<(string Metodo, decimal Monto, int Cobros)> Caja { get; set; } = [];
 }

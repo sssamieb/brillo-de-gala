@@ -1,44 +1,104 @@
-@model Cliente?
+@using TiendaVestidos.Controllers
+@model PerfilCliente
 @{
-    ViewData["Title"] = "Mi cuenta";
+    ViewData["Title"] = "Mi perfil";
+    var c = Model.Cliente;
+    var p = Model.Proximo;
 }
-<div class="encabezado">
-    <div>
-        <h1>Mi cuenta</h1>
-        <p class="sub">Sus datos como cliente de la tienda. Para corregirlos, pídalo en el mostrador.</p>
-    </div>
-</div>
-
-<div class="row g-4">
-    <div class="col-lg-7">
-        <div class="panel">
-            @if (Model is null)
-            {
-                <p class="vacio mb-0">No se encontraron sus datos de cliente.</p>
-            }
-            else
-            {
-                <dl class="row ficha mb-0">
-                    <dt class="col-sm-4">Nombre</dt><dd class="col-sm-8">@Model.NombreCompleto</dd>
-                    <dt class="col-sm-4">CI</dt><dd class="col-sm-8">@Model.Ci</dd>
-                    <dt class="col-sm-4">Teléfono</dt><dd class="col-sm-8">@(Model.Telefono ?? "—")</dd>
-                    <dt class="col-sm-4">Correo</dt><dd class="col-sm-8">@(Model.Correo ?? "—")</dd>
-                    <dt class="col-sm-4">Dirección</dt><dd class="col-sm-8">@(Model.Direccion ?? "—")</dd>
-                    <dt class="col-sm-4">Cliente desde</dt><dd class="col-sm-8">@Model.FechaRegistro.Fecha()</dd>
-                </dl>
-            }
+<div class="perfil-cliente">
+    <header class="pc-cabeza">
+        <span class="pc-avatar" aria-hidden="true">@User.Iniciales()</span>
+        <div class="pc-quien">
+            <h1>@c.NombreCompleto</h1>
+            <p>@(c.FechaRegistro is DateOnly desde ? $"Cliente de Brillo de Gala desde {desde.ToString("MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-BO"))}" : "Cliente de Brillo de Gala")</p>
         </div>
-    </div>
-    <div class="col-lg-5">
-        <div class="panel">
-            <div class="nota mb-3">
-                <span class="circulo">@Html.Ico("key-round")</span>
-                <div>
-                    <strong>Usuario @User.Identity?.Name</strong>
-                    <p>Cambie su contraseña cuando quiera. Si la olvida, la tienda puede darle una temporal.</p>
-                </div>
+        <dl class="pc-numeros">
+            <div><dt>Alquileres</dt><dd>@Model.Cantidad</dd></div>
+            <div><dt>Vestidos</dt><dd>@Model.Vestidos</dd></div>
+            <div>
+                <dt>Mi cuenta</dt>
+                @if (Model.Deuda > 0)
+                {
+                    <dd class="pc-debe">Debe @Model.Deuda.Bs()</dd>
+                }
+                else
+                {
+                    <dd class="pc-al-dia">@Html.Ico("check") Al día</dd>
+                }
             </div>
-            <a class="btn btn-outline-secondary w-100" asp-controller="Cuenta" asp-action="Clave">Cambiar contraseña</a>
+        </dl>
+    </header>
+
+    @if (p is not null)
+    {
+        <a class="pc-proximo" asp-action="Alquiler" asp-route-id="@p.IdAlquiler">
+            <span class="pc-proximo-ico">@Html.Ico("calendar-days")</span>
+            <span>
+                <strong>@(p.Estado == Estados.Alquiler.Entregado ? "Tiene un vestido en casa" : "Su próximo alquiler")</strong>
+                <span>N.º @p.IdAlquiler · @p.FechaInicio.Fecha() – @p.FechaFin.Fecha() · @p.CantidadVestidos.Contar("vestido", "vestidos")</span>
+            </span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+    }
+
+    <div class="pc-columnas">
+        <section class="ajustes-grupo" aria-labelledby="gContacto">
+            <h2 id="gContacto">Cómo la contactamos</h2>
+            <form asp-action="Contacto" method="post" class="pc-form">
+                <p class="pc-ayuda">Si cambia de número o de correo, actualícelo aquí para que la tienda pueda avisarle.</p>
+                <label for="telefono">Teléfono</label>
+                <input id="telefono" name="telefono" type="tel" class="form-control" value="@c.Telefono" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="Ej.: 71234567…" />
+                <label for="correo">Correo</label>
+                <input id="correo" name="correo" type="email" class="form-control" value="@c.Correo" maxlength="100" autocomplete="email" spellcheck="false" placeholder="Ej.: nombre@correo.com…" />
+                <label for="direccion">Dirección</label>
+                <input id="direccion" name="direccion" class="form-control" value="@c.Direccion" maxlength="200" autocomplete="street-address" placeholder="Barrio y calle…" />
+                <button class="btn btn-primary">@Html.Ico("check") Guardar cambios</button>
+            </form>
+        </section>
+
+        <div class="pc-lado">
+            <section class="ajustes-grupo" aria-labelledby="gDatos">
+                <h2 id="gDatos">Mis datos</h2>
+                <div class="ajuste-fila sin-enlace">
+                    <span class="ajuste-ico">@Html.Ico("id-card")</span>
+                    <span class="ajuste-texto">
+                        <strong>CI @c.Ci</strong>
+                        <span>Si su nombre o su CI están mal, pida que lo corrijan en la tienda.</span>
+                    </span>
+                </div>
+            </section>
+
+            <section class="ajustes-grupo" aria-labelledby="gAcceso">
+                <h2 id="gAcceso">Cómo entro</h2>
+                <div class="ajuste-fila sin-enlace">
+                    <span class="ajuste-ico">@Html.Ico("user")</span>
+                    <span class="ajuste-texto">
+                        <strong>Usuario «@User.Identity?.Name»</strong>
+                        <span>@(Model.Usuario?.UltimoIngreso is DateTime t ? $"Entró por última vez el {t:dd/MM/yyyy} a las {t:HH:mm}." : "Es la primera vez que entra.")</span>
+                    </span>
+                </div>
+                <a class="ajuste-fila" asp-controller="Cuenta" asp-action="Clave">
+                    <span class="ajuste-ico">@Html.Ico("lock")</span>
+                    <span class="ajuste-texto">
+                        <strong>Cambiar mi contraseña</strong>
+                        <span>Si la olvida, la tienda puede darle una temporal.</span>
+                    </span>
+                    @Html.Ico("chevron-right", "ajuste-flecha")
+                </a>
+                <button type="button" class="ajuste-fila" data-cambiar-tema>
+                    <span class="ajuste-ico">@Html.Ico("moon", "solo-claro")@Html.Ico("sun", "solo-oscuro")</span>
+                    <span class="ajuste-texto">
+                        <strong><span class="solo-claro">Usar modo oscuro</span><span class="solo-oscuro">Usar modo claro</span></strong>
+                        <span>Más cómodo de noche. Se recuerda en este aparato.</span>
+                    </span>
+                </button>
+                <form asp-controller="Cuenta" asp-action="Salir" method="post">
+                    <button type="submit" class="ajuste-fila pc-salir">
+                        <span class="ajuste-ico">@Html.Ico("log-out")</span>
+                        <span class="ajuste-texto"><strong>Cerrar sesión</strong><span>Hágalo si usa un aparato que no es suyo.</span></span>
+                    </button>
+                </form>
+            </section>
         </div>
     </div>
 </div>

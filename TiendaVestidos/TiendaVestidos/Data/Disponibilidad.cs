@@ -12,13 +12,15 @@ public static class Disponibilidad
     //  - no puede tener un detalle ENTREGADO y vencido sin devolver (la prenda todavía no volvió a la tienda);
     //  - no puede tener un mantenimiento PENDIENTE o EN_PROCESO que se cruce (fecha_fin NULL = sin cierre).
     // Dos intervalos inclusivos se cruzan si inicio1 <= fin2 y fin1 >= inicio2.
+    // Entre dos alquileres del mismo vestido queda 1 día libre para lavarlo y revisarlo (DiasParaLavar):
+    // si vuelve el 23, el 24 se lava y se puede volver a alquilar desde el 25.
     public const string CondicionLibre = """
         v.estado = 'OPERATIVO'
         AND NOT EXISTS (
             SELECT 1 FROM detalle_alquiler d JOIN alquiler a ON a.id_alquiler = d.id_alquiler
             WHERE d.id_vestido = v.id_vestido
               AND d.estado IN ('RESERVADO', 'ENTREGADO') AND a.estado <> 'CANCELADO'
-              AND ((d.fecha_inicio <= @fin AND d.fecha_fin >= @inicio)
+              AND ((d.fecha_inicio <= @fin + 1 AND d.fecha_fin + 1 >= @inicio)
                    OR (d.estado = 'ENTREGADO' AND d.fecha_fin < CURRENT_DATE)))
         AND NOT EXISTS (
             SELECT 1 FROM mantenimiento m
@@ -27,22 +29,24 @@ public static class Disponibilidad
               AND m.fecha_inicio <= @fin AND COALESCE(m.fecha_fin, 'infinity'::date) >= @inicio)
         """;
 
+    public const int DiasParaLavar = 1;   // el «+ 1» de CondicionLibre
+
     public sealed record Conflicto(string Tipo, int Id, DateOnly Inicio, DateOnly? Fin, string Estado);
 
     // Alquileres vigentes del vestido que se cruzan con el intervalo (o entregados y vencidos sin devolver).
-    // excluirAlquiler: para no compararse consigo mismo.
+    // margen: días libres que se dejan antes y después (DiasParaLavar al alquilar; 0 para los arreglos).
     public static Task<List<Conflicto>> AlquileresQueSeCruzanAsync(NpgsqlConnection cn, NpgsqlTransaction? tx,
-        int idVestido, DateOnly inicio, DateOnly? fin) => Db.ListarAsync(cn, tx, """
+        int idVestido, DateOnly inicio, DateOnly? fin, int margen = 0) => Db.ListarAsync(cn, tx, """
         SELECT d.id_alquiler, d.fecha_inicio, d.fecha_fin, d.estado
         FROM detalle_alquiler d JOIN alquiler a ON a.id_alquiler = d.id_alquiler
         WHERE d.id_vestido = @vestido
           AND d.estado IN ('RESERVADO', 'ENTREGADO') AND a.estado <> 'CANCELADO'
-          AND ((d.fecha_inicio <= COALESCE(@fin, 'infinity'::date) AND d.fecha_fin >= @inicio)
+          AND ((d.fecha_inicio <= COALESCE(@fin, 'infinity'::date) + @margen AND d.fecha_fin + @margen >= @inicio)
                OR (d.estado = 'ENTREGADO' AND d.fecha_fin < CURRENT_DATE))
         ORDER BY d.fecha_inicio
         """, r => new Conflicto("alquiler", r.Valor<int>("id_alquiler"), r.Valor<DateOnly>("fecha_inicio"),
                                 r.Valor<DateOnly>("fecha_fin"), r.Valor<string>("estado")),
-        ("vestido", idVestido), ("inicio", inicio), ("fin", fin));
+        ("vestido", idVestido), ("inicio", inicio), ("fin", fin), ("margen", margen));
 
     // Mantenimientos abiertos del vestido que se cruzan con el intervalo.
     public static Task<List<Conflicto>> MantenimientosQueSeCruzanAsync(NpgsqlConnection cn, NpgsqlTransaction? tx,

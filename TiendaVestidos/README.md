@@ -17,6 +17,7 @@ Los scripts originales están en la carpeta `bd/` de la entrega:
 | `01_estructura.sql` | Crea el esquema `tienda` y las 11 tablas con sus claves y restricciones, tal como están en el script de Base de Datos II. |
 | `02_datos.sql` | Carga los 220 registros ficticios (20 por tabla) en una transacción, ajusta las secuencias y muestra el conteo. |
 | `03_usuarios.sql` | Agrega lo necesario para iniciar sesión: la extensión `pgcrypto` y la tabla `usuario` (cuentas, roles y contraseñas cifradas con bcrypt), con 7 cuentas de demostración. |
+| `04_reglas.sql` | Agrega el concepto de pago `DEVOLUCION_PAGO` (lo que se devuelve si se cancela y no se llevó el vestido) y deja los datos de prueba coherentes con las reglas: fechas en el pasado y cuentas cerradas, salvo el alquiler N.º 20, que queda con deuda a propósito. |
 
 En pgAdmin:
 
@@ -24,8 +25,9 @@ En pgAdmin:
 2. Abra el Query Tool sobre `tienda_vestidos` y ejecute `01_estructura.sql`.
 3. Ejecute `02_datos.sql`. El último resultado debe mostrar 20 registros en cada tabla.
 4. Ejecute `03_usuarios.sql`.
+5. Ejecute `04_reglas.sql`.
 
-> Las 11 tablas originales no se modifican. Lo único nuevo es la tabla `usuario` de `03_usuarios.sql`, que guarda las cuentas y se liga a `empleado` o a `cliente`.
+> Las 11 tablas originales no cambian de columnas. Lo nuevo es la tabla `usuario` de `03_usuarios.sql`, que guarda las cuentas y se liga a `empleado` o a `cliente`, y un concepto más en la restricción de `pago` (`04_reglas.sql`).
 > Si sus tablas están en el esquema `public` y no en `tienda`, también funciona, porque la conexión busca primero en `tienda` y después en `public`.
 
 ## 2. Configurar la conexión
@@ -127,7 +129,17 @@ Flujo: **Navegador → Controller → Service/Repositorio (Data) → PostgreSQL*
   - descuento entre 0 y el precio;
   - montos con hasta 2 decimales.
 - `subtotal` y `total_multa` **no se escriben nunca**: los calcula PostgreSQL, porque son columnas generadas.
-- **Saldo del alquiler** = subtotales − (pagos ANTICIPO + ALQUILER). La garantía y las multas se llevan por separado. DEVOLUCION_GARANTIA es una salida de dinero.
+- **Saldo del alquiler** = subtotales − (pagos ANTICIPO + ALQUILER − DEVOLUCION_PAGO). La garantía y las multas se llevan por separado. DEVOLUCION_GARANTIA y DEVOLUCION_PAGO son salidas de dinero.
+- **Se cobra por día**: el precio del vestido es por día y el detalle guarda el total (precio por día × días). Lo lleva el viernes y lo devuelve el sábado es 1 día.
+- **Un día libre para lavar** entre dos alquileres del mismo vestido.
+- **Entrega**: desde el día anterior al inicio y con el alquiler pagado y la garantía cobrada. Solo el administrador puede entregar sin cobrar.
+- **Reservas que nadie retiró**: aparecen en «Hoy» como «No vinieron a retirar», con el botón para cancelarlas.
+- **Cancelar sin llevarse el vestido**: se le devuelve lo pagado y la garantía («Devolver al cliente»).
+- **Al terminar**: la garantía paga lo que se deba (saldo y multas) y se devuelve el resto. Un alquiler FINALIZADO que todavía debe se marca «Con deuda» y aparece en Reportes › Pagos y saldos › Terminados con deuda.
+- **Reglas que cambia el administrador** (Ajustes › Reglas de la tienda, guardadas en `App_Data/reglas.json`):
+  - multa por día de atraso (Bs 50): al recibir un vestido atrasado se sugiere días × multa;
+  - descuento máximo que puede dar un empleado (10 %); el empleado no cambia precios ni garantías;
+  - reservas por internet: hasta 2 a la vez por cliente, hasta 3 meses antes, y 48 horas para pagar el anticipo; si no paga, la reserva se cancela sola (un servicio de fondo lo revisa cada hora).
 - Las operaciones de varios pasos (alquiler con sus detalles, entrega, cancelación, devolución, pagos y mantenimiento) usan transacciones: si algo falla, se revierte todo.
 - Todas las consultas son **parametrizadas** (`@parametro`). El código y el repositorio no contienen contraseñas.
 

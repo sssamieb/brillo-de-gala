@@ -1,11 +1,12 @@
 @model List<ResumenCuenta>
-@{ ViewData["Title"] = "Pagos y saldos"; bool solo = ViewBag.SoloPendientes; }
+@{ ViewData["Title"] = "Pagos y saldos"; bool solo = ViewBag.SoloPendientes; bool deuda = ViewBag.ConDeuda; }
 <div class="encabezado">
     <div><h1>Pagos y saldos pendientes</h1>
     <p class="sub">Saldo = subtotales − (anticipos + pagos de alquiler). La garantía y las multas se controlan por separado.</p></div>
     <div class="btn-group">
-        <a class="btn btn-outline-primary @(solo ? "" : "active")" asp-action="Saldos">Todos</a>
+        <a class="btn btn-outline-primary @(solo || deuda ? "" : "active")" asp-action="Saldos">Todos</a>
         <a class="btn btn-outline-primary @(solo ? "active" : "")" asp-action="Saldos" asp-route-soloPendientes="true">Solo con pendientes</a>
+        <a class="btn btn-outline-primary @(deuda ? "active" : "")" asp-action="Saldos" asp-route-conDeuda="true">Terminados con deuda</a>
     </div>
 </div>
 <div class="tabla"><div class="table-responsive">
@@ -23,7 +24,7 @@
             <tr>
                 <td><a asp-controller="Alquiler" asp-action="Details" asp-route-id="@r.IdAlquiler">N.º @r.IdAlquiler</a></td>
                 <td>@r.Cliente</td>
-                <td><partial name="_Badge" model="r.Estado" /></td>
+                <td><partial name="_Badge" model="r.Estado" />@if (r.Estado == Estados.Alquiler.Finalizado && r.Deuda > 0) { <span class="etiqueta-deuda">Con deuda</span> }</td>
                 <td class="num">@r.TotalAlquiler.Bs()</td>
                 <td class="num">@r.PagadoAlquiler.Bs()</td>
                 <td class="num @(r.SaldoAlquiler > 0 ? "saldo-pendiente" : r.SaldoAlquiler < 0 ? "text-warning" : "saldo-ok")">@r.SaldoAlquiler.Bs()</td>

@@ -18,7 +18,7 @@
         @if (!string.IsNullOrWhiteSpace(v.Descripcion)) { <p class="vc-descripcion">@v.Descripcion</p> }
 
         <dl class="vc-precios">
-            <div><dt>Alquiler</dt><dd>@v.PrecioAlquiler.Bs()</dd></div>
+            <div><dt>Precio por día</dt><dd>@v.PrecioAlquiler.Bs()</dd></div>
             <div><dt>Garantía</dt><dd>@v.Garantia.Bs() <small>se le devuelve cuando trae el vestido</small></dd></div>
         </dl>
 
@@ -36,7 +36,12 @@
 
         @if (Model.Libre)
         {
-            <p class="vc-estado libre" role="status">@Html.Ico("circle-check") Está libre del @Model.Inicio.Fecha() al @Model.Fin.Fecha() (@Model.Dias.Contar("día", "días")).</p>
+            <p class="vc-estado libre" role="status">@Html.Ico("circle-check") Está libre del @Model.Inicio.Fecha() al @Model.Fin.Fecha().</p>
+            <p class="vc-total"><span>@v.PrecioAlquiler.Bs() × @Model.Dias.Contar("día", "días")</span><strong>Total @Model.Total.Bs()</strong></p>
+            @if (Model.Problema is not null)
+            {
+                <p class="vc-estado ocupado" role="note">@Html.Ico("circle-alert") @Model.Problema</p>
+            }
         }
         else
         {
@@ -45,8 +50,8 @@
     </div>
 </div>
 <div class="modal-footer vc-pie">
-    <p class="small text-muted mb-0 me-auto">Se paga y se retira en la tienda. Puede cancelar la reserva mientras no haya pagado.</p>
-    @if (Model.Libre)
+    <p class="small text-muted mb-0 me-auto">Se cobra por día. Pague el anticipo en la tienda dentro de las @Model.Reglas.HorasParaPagarAnticipo horas o la reserva se cancela sola. Puede cancelarla mientras no haya pagado.</p>
+    @if (Model.Libre && Model.Problema is null)
     {
         <form asp-action="Reservar" method="post">
             <input type="hidden" name="idVestido" value="@v.IdVestido" />

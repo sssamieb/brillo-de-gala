@@ -7,7 +7,9 @@
     var cancelado = Model.Estado == Estados.Alquiler.Cancelado;
     var hoy = DateOnly.FromDateTime(DateTime.Today);
     var porDevolver = Model.Detalles.Where(d => d.Estado == Estados.Detalle.Entregado && d.Devolucion is null).ToList();
-    var falta = r.SaldoAlquiler + r.GarantiaPorCobrar + r.MultasPendientes;
+    var falta = Math.Max(0, r.SaldoAlquiler) + r.GarantiaPorCobrar + Math.Max(0, r.MultasPendientes);
+    var desde = Model.Detalles.Where(d => d.Estado == Estados.Detalle.Reservado).Select(d => (DateOnly?)d.FechaInicio).Min();
+    var muyPronto = desde is DateOnly ini && ini > hoy.AddDays(1);
 }
 <div class="modal-body">
     <div class="ficha-alquiler">
@@ -18,6 +20,7 @@
                 <p>
                     <a asp-controller="Cliente" asp-action="Details" asp-route-id="@Model.IdCliente" data-ficha="@Url.Action("Details", "Cliente", new { id = Model.IdCliente })">@Model.Cliente</a>
                     <partial name="_Badge" model="Model.Estado" />
+                    @if (Model.Estado == Estados.Alquiler.Finalizado && r.Deuda > 0) { <span class="etiqueta-deuda">Con deuda</span> }
                 </p>
             </div>
         </header>
@@ -85,7 +88,7 @@
             <ul class="ficha-pagos">
                 @foreach (var p in pagos)
                 {
-                    var sale = p.Concepto == Estados.Pago.DevolucionGarantia;
+                    var sale = Estados.Pago.EsSalida(p.Concepto);
                     <li>
                         <span>@DateOnly.FromDateTime(p.FechaPago).Fecha()</span>
                         <span>@Estados.Texto(p.Concepto) · @Estados.Texto(p.MetodoPago)</span>
@@ -97,11 +100,15 @@
     </div>
 </div>
 <div class="modal-footer">
-    @if (reservado)
+    @if (reservado && !muyPronto && r.FaltaParaEntregar <= 0)
     {
         <form method="post" asp-controller="Alquiler" asp-action="Entregar" asp-route-id="@Model.IdAlquiler">
             <button class="btn btn-primary">@Html.Ico("package-check") Entregar vestidos</button>
         </form>
+    }
+    else if (reservado && muyPronto)
+    {
+        <span class="small text-muted">Se entrega desde el @desde!.Value.AddDays(-1).Fecha().</span>
     }
     @foreach (var d in porDevolver)
     {

@@ -68,6 +68,19 @@
         </a>
     </section>
 
+    <section class="ajustes-grupo" aria-labelledby="gReglas">
+        <h2 id="gReglas">Cómo trabaja la tienda</h2>
+        @{ var reglas = Reglas.Actuales; }
+        <a class="ajuste-fila" asp-controller="Home" asp-action="Reglas">
+            <span class="ajuste-ico">@Html.Ico("shield-check")</span>
+            <span class="ajuste-texto">
+                <strong>Reglas de la tienda</strong>
+                <span>Multa de @reglas.MultaPorDia.Bs() por día de atraso · los empleados descuentan hasta @reglas.DescuentoMaximoEmpleado % · por internet, hasta @reglas.ReservasWebMaximas reservas y @reglas.HorasParaPagarAnticipo horas para pagar el anticipo.</span>
+            </span>
+            @Html.Ico("chevron-right", "ajuste-flecha")
+        </a>
+    </section>
+
     <section class="ajustes-grupo" aria-labelledby="gTienda">
         <h2 id="gTienda">Cómo se ve la tienda</h2>
         <a class="ajuste-fila" asp-controller="Home" asp-action="FotosInicio">

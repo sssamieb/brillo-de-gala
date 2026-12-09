@@ -41,6 +41,11 @@ public sealed class ClienteRepositorio(Db db)
         RETURNING id_cliente
         """, Parametros(c));
 
+    // El cliente corrige desde su perfil cómo contactarlo (nombre y CI solo los cambia la tienda).
+    public Task<int> CambiarContactoAsync(int id, string? telefono, string? correo, string? direccion) => db.EjecutarAsync(
+        "UPDATE cliente SET telefono = @telefono, correo = @correo, direccion = @direccion WHERE id_cliente = @id",
+        ("telefono", telefono), ("correo", correo), ("direccion", direccion), ("id", id));
+
     public Task<int> ActualizarAsync(Cliente c) => db.EjecutarAsync("""
         UPDATE cliente SET ci = @ci, nombres = @nombres, apellidos = @apellidos, telefono = @telefono,
                correo = @correo, direccion = @direccion, activo = @activo

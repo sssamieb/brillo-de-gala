@@ -7,6 +7,8 @@
     var primero = Model.Detalles.FirstOrDefault();
     var desde = primero?.FechaInicio ?? hoy.AddDays(1);
     var hasta = primero?.FechaFin ?? desde.AddDays(1);
+    var esAdmin = User.EsAdmin();
+    var reglas = (TiendaVestidos.Services.Reglas)ViewBag.Reglas;
 }
 <div class="encabezado">
     <div>
@@ -62,7 +64,7 @@
             <h2 class="paso-titulo m-0">¿Qué vestidos lleva?</h2>
             <button type="button" class="btn btn-sm btn-outline-primary" id="agregar">@Html.Ico("plus") Otro vestido</button>
         </div>
-        <p class="paso-ayuda">En la lista solo se pueden elegir los vestidos libres en esas fechas. El precio y la garantía salen del vestido.</p>
+        <p class="paso-ayuda">En la lista solo se pueden elegir los vestidos libres en esas fechas. Se cobra por día: el precio por día y la garantía salen del vestido.@(esAdmin ? "" : $" Puede descontar hasta el {reglas.DescuentoMaximoEmpleado} % del precio.")</p>
 
         <div id="detalles">
             @for (var i = 0; i < Model.Detalles.Count; i++)
@@ -78,31 +80,41 @@
                                 <option value="0" data-precio="" data-garantia="">Elija un vestido…</option>
                                 @foreach (var v in vestidos)
                                 {
-                                    <option value="@v.IdVestido" data-precio="@v.PrecioAlquiler.Numero()" data-garantia="@v.Garantia.Numero()" selected="@(v.IdVestido == d.IdVestido)">@v.Nombre · Talla @v.Talla · @v.Color · @v.PrecioAlquiler.Bs()</option>
+                                    <option value="@v.IdVestido" data-precio="@v.PrecioAlquiler.Numero()" data-garantia="@v.Garantia.Numero()" selected="@(v.IdVestido == d.IdVestido)">@v.Nombre · Talla @v.Talla · @v.Color · @v.PrecioAlquiler.Bs() por día</option>
                                 }
                             </select>
                         </div>
                         <div class="col-6 col-lg-2">
                             <label class="form-label">Descuento (Bs)</label>
                             <input class="form-control descuento" type="number" aria-label="Descuento en Bs" step="0.01" min="0" name="Detalles[@i].Descuento" value="@d.Descuento.Numero()" />
+                            <div class="form-text subtotal-fila"></div>
                         </div>
                         <div class="col-6 col-lg-3 text-end">
                             <button type="button" class="btn btn-sm btn-outline-secondary quitar">@Html.Ico("x") Quitar</button>
                         </div>
                     </div>
-                    <details class="cambiar-precio">
-                        <summary>Cambiar precio o garantía</summary>
-                        <div class="row g-2 mt-1">
-                            <div class="col-6 col-md-3">
-                                <label class="form-label">Precio (Bs)</label>
-                                <input class="form-control precio" type="number" aria-label="Precio de alquiler en Bs" step="0.01" min="0.01" name="Detalles[@i].PrecioAlquiler" value="@d.PrecioAlquiler.Numero()" />
+                    @if (esAdmin)
+                    {
+                        <details class="cambiar-precio">
+                            <summary>Cambiar precio por día o garantía</summary>
+                            <div class="row g-2 mt-1">
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label">Precio por día (Bs)</label>
+                                    <input class="form-control precio" type="number" aria-label="Precio por día en Bs" step="0.01" min="0.01" name="Detalles[@i].PrecioAlquiler" value="@d.PrecioAlquiler.Numero()" />
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label">Garantía (Bs)</label>
+                                    <input class="form-control garantia" type="number" aria-label="Garantía en Bs" step="0.01" min="0" name="Detalles[@i].Garantia" value="@d.Garantia.Numero()" />
+                                </div>
                             </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label">Garantía (Bs)</label>
-                                <input class="form-control garantia" type="number" aria-label="Garantía en Bs" step="0.01" min="0" name="Detalles[@i].Garantia" value="@d.Garantia.Numero()" />
-                            </div>
-                        </div>
-                    </details>
+                        </details>
+                    }
+                    else
+                    {
+                        @* El empleado no cambia el precio ni la garantía: el servidor usa los del vestido. *@
+                        <input type="hidden" class="precio" value="" />
+                        <input type="hidden" class="garantia" value="" />
+                    }
                     <p class="ocupado-aviso" hidden>Este vestido ya está ocupado en esas fechas. Elija otro o cambie las fechas.</p>
                 </div>
             }
@@ -145,14 +157,25 @@
         });
     }
 
+    // Se cobra por día: lo lleva el viernes y lo devuelve el sábado = 1 día (mínimo 1).
+    const dias = () => (!inicio.value || !fin.value) ? 1 : Math.max(1, Math.round((new Date(fin.value) - new Date(inicio.value)) / 86400000));
+    const maxDescuento = @(esAdmin ? "null" : (reglas.DescuentoMaximoEmpleado / 100m).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
     function totales() {
         let total = 0, garantia = 0;
+        const n = dias();
         contenedor.querySelectorAll('.fila-detalle').forEach(fila => {
             const op = fila.querySelector('.vestido').selectedOptions[0];
-            const precio = fila.querySelector('.precio').value === '' ? num(op.dataset.precio) : num(fila.querySelector('.precio').value);
+            const porDia = fila.querySelector('.precio').value === '' ? num(op.dataset.precio) : num(fila.querySelector('.precio').value);
             const gar = fila.querySelector('.garantia').value === '' ? num(op.dataset.garantia) : num(fila.querySelector('.garantia').value);
-            total += Math.max(0, precio - num(fila.querySelector('.descuento').value));
+            const precio = porDia * n, descuento = num(fila.querySelector('.descuento').value);
+            total += Math.max(0, precio - descuento);
             garantia += gar;
+            const ayuda = fila.querySelector('.subtotal-fila');
+            const tope = maxDescuento === null ? null : Math.round(precio * maxDescuento * 100) / 100;
+            if (op.value === '0') { ayuda.textContent = ''; ayuda.classList.remove('text-danger'); }
+            else if (tope !== null && descuento > tope) { ayuda.textContent = `Puede descontar hasta ${bs(tope)}.`; ayuda.classList.add('text-danger'); }
+            else { ayuda.textContent = `${bs(porDia)} × ${n} ${n === 1 ? 'día' : 'días'} = ${bs(Math.max(0, precio - descuento))}`; ayuda.classList.remove('text-danger'); }
         });
         document.getElementById('total').textContent = bs(total);
         document.getElementById('total-garantia').textContent = bs(garantia);
@@ -181,10 +204,10 @@
     function contarDias() {
         const caja = document.getElementById('dias');
         if (!inicio.value || !fin.value) { caja.textContent = ''; return; }
-        const d = Math.round((new Date(fin.value) - new Date(inicio.value)) / 86400000) + 1;
-        caja.textContent = d < 1 ? 'La fecha de devolución no puede ser antes de la de salida.'
-            : d === 1 ? 'Lo usa 1 día.' : `Lo usa ${d} días (se cuentan los dos días).`;
-        caja.classList.toggle('texto-alerta', d < 1);
+        const d = Math.round((new Date(fin.value) - new Date(inicio.value)) / 86400000);
+        caja.textContent = d < 0 ? 'La fecha de devolución no puede ser antes de la de salida.'
+            : d <= 1 ? 'Se cobra 1 día de alquiler.' : `Se cobran ${d} días de alquiler.`;
+        caja.classList.toggle('texto-alerta', d < 0);
     }
 
     let pedido = 0;
@@ -198,8 +221,8 @@
             .catch(() => { libres = null; marcarOcupados(); });
     }
 
-    inicio.addEventListener('change', () => { if (!fin.value || fin.value < inicio.value) fin.value = inicio.value; buscarLibres(); });
-    fin.addEventListener('change', buscarLibres);
+    inicio.addEventListener('change', () => { if (!fin.value || fin.value < inicio.value) fin.value = inicio.value; buscarLibres(); totales(); });
+    fin.addEventListener('change', () => { buscarLibres(); totales(); });
 
     contenedor.addEventListener('change', e => {
         const fila = e.target.closest('.fila-detalle');
@@ -223,9 +246,10 @@
     document.getElementById('agregar').addEventListener('click', () => {
         const nueva = plantilla.cloneNode(true);
         nueva.querySelectorAll('input').forEach(i => i.value = '');
+        nueva.querySelector('.subtotal-fila').textContent = '';
         nueva.querySelector('.descuento').value = '0.00';
         nueva.querySelector('.vestido').value = '0';
-        nueva.querySelector('details').open = false;
+        if (nueva.querySelector('details')) nueva.querySelector('details').open = false;
         contenedor.appendChild(nueva);
         renumerar(); marcarOcupados(); totales();
         nueva.querySelector('.vestido').focus();

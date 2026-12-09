@@ -7,13 +7,17 @@ using static TiendaVestidos.Services.Formato;
 namespace TiendaVestidos.Services;
 
 // Reglas del negocio de los alquileres: disponibilidad, registro en transacción y cambios de estado.
-public sealed class AlquilerService(Db db)
+public sealed class AlquilerService(Db db, ReglasTienda reglas)
 {
     // Registra la cabecera y todos los detalles en UNA transacción.
     // Si cualquier verificación o INSERT falla, se revierte todo (no queda un alquiler a medias).
-    public async Task<Resultado> RegistrarAsync(AlquilerNuevo vm)
+    // Se cobra por día: el precio del vestido es por día y el detalle guarda el total (precio por día × días).
+    // esAdmin: solo el administrador cambia el precio o la garantía; el empleado puede descontar hasta el
+    // porcentaje de Ajustes › Reglas de la tienda.
+    public async Task<Resultado> RegistrarAsync(AlquilerNuevo vm, bool esAdmin)
     {
         var errores = ValidarFormulario(vm);
+        var r = reglas.Actuales;
         if (errores.Count > 0) return Resultado.Error(errores);
 
         await using var cn = await db.AbrirAsync();
@@ -45,11 +49,15 @@ public sealed class AlquilerService(Db db)
 
             errores.AddRange(await ConflictosAsync(cn, tx, d.IdVestido, v.Nombre, inicio, fin));
 
-            // Precio y garantía: si no se escriben, se copia el valor vigente del vestido (precio histórico).
-            var precio = d.PrecioAlquiler ?? v.Precio;
-            var garantia = d.Garantia ?? v.Garantia;
+            // Precio por día y garantía: si no se escriben (o no es el administrador), se copia el valor vigente del vestido.
+            var porDia = esAdmin ? d.PrecioAlquiler ?? v.Precio : v.Precio;
+            var garantia = esAdmin ? d.Garantia ?? v.Garantia : v.Garantia;
+            var dias = DetalleAlquiler.DiasDeAlquiler(inicio, fin);
+            var precio = porDia * dias;
             if (d.Descuento > precio)
                 errores.Add($"{v.Nombre}: el descuento ({Bs(d.Descuento)}) no puede ser mayor al precio ({Bs(precio)}).");
+            else if (!esAdmin && d.Descuento > Math.Round(precio * r.DescuentoMaximoEmpleado / 100m, 2))
+                errores.Add($"{v.Nombre}: el descuento máximo que puede dar es {r.DescuentoMaximoEmpleado} % ({Bs(Math.Round(precio * r.DescuentoMaximoEmpleado / 100m, 2))}). Para más, pídaselo al administrador.");
             filas.Add((d, precio, garantia));
         }
 
@@ -60,12 +68,13 @@ public sealed class AlquilerService(Db db)
         }
 
         var idAlquiler = await AlquilerRepositorio.InsertarCabeceraAsync(cn, tx, vm.IdCliente, vm.IdEmpleado, vm.Observaciones);
+        var totalAlquiler = filas.Sum(f => f.Precio - f.D.Descuento);
         foreach (var (d, precio, garantia) in filas)
             await AlquilerRepositorio.InsertarDetalleAsync(cn, tx, idAlquiler, d.IdVestido,
                 d.FechaInicio!.Value, d.FechaFin!.Value, precio, d.Descuento, garantia);
 
         await tx.CommitAsync();
-        return Resultado.Ok(idAlquiler, $"Alquiler N.º {idAlquiler} guardado: {filas.Count.Contar("vestido reservado", "vestidos reservados")}.");
+        return Resultado.Ok(idAlquiler, $"Alquiler N.º {idAlquiler} guardado: {filas.Count.Contar("vestido reservado", "vestidos reservados")} por {Bs(totalAlquiler)}.");
     }
 
     // Validaciones que no necesitan la base de datos.
@@ -108,11 +117,14 @@ public sealed class AlquilerService(Db db)
     private static async Task<List<string>> ConflictosAsync(NpgsqlConnection cn, NpgsqlTransaction tx, int idVestido, string nombre, DateOnly inicio, DateOnly fin)
     {
         var mensajes = new List<string>();
-        foreach (var c in await Disponibilidad.AlquileresQueSeCruzanAsync(cn, tx, idVestido, inicio, fin))
+        foreach (var c in await Disponibilidad.AlquileresQueSeCruzanAsync(cn, tx, idVestido, inicio, fin, Disponibilidad.DiasParaLavar))
         {
+            var seCruzan = c.Inicio <= fin && c.Fin >= inicio;
             mensajes.Add(c.Estado == Estados.Detalle.Entregado && c.Fin < Hoy
                 ? $"{nombre}: salió en el alquiler N.º {c.Id} y todavía no volvió (debía volver el {F(c.Fin!.Value)})."
-                : $"{nombre}: no está libre; ya está {Estados.Texto(c.Estado).ToLower()} del {F(c.Inicio)} al {F(c.Fin!.Value)} (alquiler N.º {c.Id}).");
+                : seCruzan
+                    ? $"{nombre}: no está libre; ya está {Estados.Texto(c.Estado).ToLower()} del {F(c.Inicio)} al {F(c.Fin!.Value)} (alquiler N.º {c.Id})."
+                    : $"{nombre}: está {Estados.Texto(c.Estado).ToLower()} del {F(c.Inicio)} al {F(c.Fin!.Value)} (alquiler N.º {c.Id}) y entre un alquiler y otro se deja un día libre para lavarlo.");
         }
         foreach (var m in await Disponibilidad.MantenimientosQueSeCruzanAsync(cn, tx, idVestido, inicio, fin))
         {
@@ -123,7 +135,9 @@ public sealed class AlquilerService(Db db)
     }
 
     // RESERVADO -> ENTREGADO: el cliente se lleva los vestidos.
-    public async Task<Resultado> EntregarAsync(int id)
+    // Reglas: se entrega desde el día anterior al inicio, y con el alquiler pagado y la garantía cobrada.
+    // forzar (solo el administrador): entrega aunque falte cobrar.
+    public async Task<Resultado> EntregarAsync(int id, bool forzar = false)
     {
         await using var cn = await db.AbrirAsync();
         await using var tx = await cn.BeginTransactionAsync();
@@ -151,12 +165,28 @@ public sealed class AlquilerService(Db db)
                 errores.Add($"{p.Nombre}: todavía no volvió del alquiler N.º {otro}.");
         }
         if (problemas.Count == 0) errores.Add("El alquiler no tiene vestidos reservados para entregar.");
+
+        var inicio = await Db.EscalarAsync<DateOnly?>(cn, tx,
+            "SELECT MIN(fecha_inicio) FROM detalle_alquiler WHERE id_alquiler = @id AND estado = 'RESERVADO'", ("id", id));
+        if (inicio is DateOnly ini && ini > Hoy.AddDays(1))
+            errores.Add($"Todavía no se puede entregar: el alquiler empieza el {F(ini)}. Se entrega desde el día anterior ({F(ini.AddDays(-1))}).");
+
+        var cuenta = (await AlquilerRepositorio.ResumenAsync(cn, tx, id))!;
+        var aviso = "";
+        if (cuenta.FaltaParaEntregar > 0)
+        {
+            var falta = new List<string>();
+            if (cuenta.SaldoAlquiler > 0) falta.Add($"el alquiler ({Bs(cuenta.SaldoAlquiler)})");
+            if (cuenta.GarantiaPorCobrar > 0) falta.Add($"la garantía ({Bs(cuenta.GarantiaPorCobrar)})");
+            if (forzar) aviso = $" Se entregó sin cobrar {string.Join(" y ", falta)}.";
+            else errores.Add($"Antes de entregar cobre {string.Join(" y ", falta)}.");
+        }
         if (errores.Count > 0) return Resultado.Error(errores);
 
         await AlquilerRepositorio.CambiarEstadoDetallesAsync(cn, tx, id, Estados.Detalle.Reservado, Estados.Detalle.Entregado);
         await AlquilerRepositorio.CambiarEstadoAsync(cn, tx, id, Estados.Alquiler.Entregado);
         await tx.CommitAsync();
-        return Resultado.Ok(id, $"Alquiler N.º {id} entregado: {problemas.Count.Contar("vestido salió", "vestidos salieron")} de la tienda.");
+        return Resultado.Ok(id, $"Alquiler N.º {id} entregado: {problemas.Count.Contar("vestido salió", "vestidos salieron")} de la tienda.{aviso}");
     }
 
     // Deshacer una entrega hecha por error: ENTREGADO -> RESERVADO, solo si todavía no volvió ningún vestido.
@@ -199,9 +229,35 @@ public sealed class AlquilerService(Db db)
         var resumen = await AlquilerRepositorio.ResumenAsync(cn, tx, id);
         await tx.CommitAsync();
 
-        var aviso = resumen is { PagadoAlquiler: > 0 } || resumen is { GarantiaEnCaja: > 0 }
-            ? $" El cliente había pagado {Bs(resumen.PagadoAlquiler)} de alquiler y {Bs(resumen.GarantiaEnCaja)} de garantía: revise los pagos."
+        var devolver = (resumen?.PagadoAlquiler ?? 0) + (resumen?.GarantiaEnCaja ?? 0);
+        var aviso = devolver > 0
+            ? $" Como no se llevó el vestido, hay que devolverle {Bs(devolver)}: use «Devolver al cliente»."
             : "";
         return Resultado.Ok(id, $"Alquiler N.º {id} cancelado. Los vestidos quedan libres para esas fechas.{aviso}");
+    }
+
+    // Reservas hechas desde el portal que no pagaron nada en el plazo (Ajustes › Reglas): se cancelan solas
+    // para que los vestidos queden libres. Lo llama un servicio de fondo cada hora y la pantalla «Hoy».
+    public async Task<int> VencerReservasWebAsync()
+    {
+        var horas = reglas.Actuales.HorasParaPagarAnticipo;
+        await using var cn = await db.AbrirAsync();
+        await using var tx = await cn.BeginTransactionAsync();
+        var vencidas = await Db.ListarAsync(cn, tx, """
+            SELECT a.id_alquiler FROM alquiler a
+            WHERE a.estado = 'RESERVADO' AND a.observaciones LIKE @nota || '%'
+              AND a.fecha_registro < now() - make_interval(hours => @horas)
+              AND NOT EXISTS (SELECT 1 FROM pago p WHERE p.id_alquiler = a.id_alquiler)
+            FOR UPDATE
+            """, r => r.Valor<int>("id_alquiler"), ("nota", Estados.Alquiler.NotaReservaWeb), ("horas", horas));
+        foreach (var id in vencidas)
+        {
+            await AlquilerRepositorio.CambiarEstadoDetallesAsync(cn, tx, id, Estados.Detalle.Reservado, Estados.Detalle.Cancelado);
+            await AlquilerRepositorio.CambiarEstadoAsync(cn, tx, id, Estados.Alquiler.Cancelado);
+            await Db.EjecutarAsync(cn, tx, "UPDATE alquiler SET observaciones = observaciones || @mas WHERE id_alquiler = @id",
+                ("id", id), ("mas", $" Se canceló sola: no pagó el anticipo en {horas} horas."));
+        }
+        await tx.CommitAsync();
+        return vencidas.Count;
     }
 }

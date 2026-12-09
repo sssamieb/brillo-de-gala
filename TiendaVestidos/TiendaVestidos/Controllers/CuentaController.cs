@@ -113,7 +113,7 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
             return View(vm);
         }
         Exito("Contraseña cambiada.");
-        return User.EsPersonal() ? RedirectToAction("Index", "Perfil") : RedirectToAction("Index", "Home");
+        return User.EsPersonal() ? RedirectToAction("Index", "Perfil") : RedirectToAction("Cuenta", "Portal");
     }
 
     [Authorize, HttpPost, ValidateAntiForgeryToken]

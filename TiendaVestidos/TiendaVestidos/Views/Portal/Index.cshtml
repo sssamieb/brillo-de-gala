@@ -84,7 +84,7 @@ else
                 var foto = vivos.Select(d => Fotos.Url(d.IdVestido)).FirstOrDefault(u => u is not null);
                 var nombres = vivos.Count > 0 ? string.Join(", ", vivos.Select(d => d.NombreVestido)) : a.Vestidos;
                 var cancelado = a.Estado == Estados.Alquiler.Cancelado;
-                var saldo = f.Resumen?.SaldoAlquiler ?? 0;
+                var saldo = f.Resumen?.Deuda ?? 0;
                 <li>
                     <a class="historial-item @(cancelado ? "cancelado" : "")" asp-action="Alquiler" asp-route-id="@a.IdAlquiler">
                         @if (foto is not null) { <img class="historial-foto" src="@foto" alt="" loading="lazy" /> }

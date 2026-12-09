@@ -19,6 +19,10 @@ public class Alquiler
     public DateOnly? FechaInicio { get; set; }
     public DateOnly? FechaFin { get; set; }
     public string? Vestidos { get; set; }   // códigos de los vestidos, separados por coma
+    // Lo que el cliente todavía debe (saldo del alquiler + multas sin pagar). En un alquiler terminado
+    // se muestra «Con deuda»: FINALIZADO quiere decir que volvieron los vestidos, no que se cerraron las cuentas.
+    public decimal Deuda { get; set; }
+    public bool ConDeuda => Deuda > 0 && Estado != Estados.Alquiler.Cancelado;
 
     public List<DetalleAlquiler> Detalles { get; set; } = [];
 }
@@ -41,7 +45,11 @@ public class DetalleAlquiler
     public string NombreVestido { get; set; } = "";
     public Devolucion? Devolucion { get; set; }
 
-    public int Dias => FechaFin.DayNumber - FechaInicio.DayNumber + 1;
+    public int Dias => DiasDeAlquiler(FechaInicio, FechaFin);
+    public decimal PrecioPorDia => Dias > 0 ? Math.Round(PrecioAlquiler / Dias, 2) : PrecioAlquiler;
+
+    // Se cobra por día: lo lleva el viernes y lo devuelve el sábado = 1 día. Si lo devuelve el mismo día, también es 1.
+    public static int DiasDeAlquiler(DateOnly inicio, DateOnly fin) => Math.Max(1, fin.DayNumber - inicio.DayNumber);
 }
 
 // Saldos de un alquiler. El alquiler, la garantía y las multas se controlan por separado.
@@ -52,7 +60,7 @@ public class ResumenCuenta
     public string Estado { get; set; } = "";
 
     public decimal TotalAlquiler { get; set; }        // suma de subtotales de detalles no cancelados
-    public decimal PagadoAlquiler { get; set; }       // pagos ANTICIPO + ALQUILER
+    public decimal PagadoAlquiler { get; set; }       // pagos ANTICIPO + ALQUILER − DEVOLUCION_PAGO
     public decimal SaldoAlquiler => TotalAlquiler - PagadoAlquiler;
 
     public decimal GarantiaExigida { get; set; }      // suma de garantías de detalles no cancelados
@@ -64,4 +72,8 @@ public class ResumenCuenta
     public decimal MultasTotal { get; set; }          // suma de total_multa de las devoluciones
     public decimal MultasPagadas { get; set; }        // pagos MULTA
     public decimal MultasPendientes => MultasTotal - MultasPagadas;
+
+    // Lo que debe el cliente y lo que la tienda le tiene que devolver.
+    public decimal Deuda => Math.Max(0, SaldoAlquiler) + Math.Max(0, MultasPendientes);
+    public decimal FaltaParaEntregar => Math.Max(0, SaldoAlquiler) + GarantiaPorCobrar;
 }

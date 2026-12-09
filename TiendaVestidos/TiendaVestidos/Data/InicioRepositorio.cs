@@ -41,23 +41,26 @@ public sealed class InicioRepositorio(Db db)
 
     // Caja de hoy: lo cobrado y devuelto hoy, por método de pago (la devolución de garantía es una salida).
     public Task<List<(string Metodo, decimal Monto, int Cobros)>> CajaDeHoyAsync() => db.ListarAsync("""
-        SELECT CASE WHEN concepto = 'DEVOLUCION_GARANTIA' THEN 'GARANTIA_DEVUELTA'
+        SELECT CASE WHEN concepto IN ('DEVOLUCION_GARANTIA', 'DEVOLUCION_PAGO') THEN 'GARANTIA_DEVUELTA'
                     WHEN concepto = 'GARANTIA' THEN 'GARANTIA'
                     WHEN metodo_pago = 'EFECTIVO' THEN 'EFECTIVO' ELSE 'OTROS' END AS grupo,
                SUM(monto) AS monto, COUNT(*)::int AS cobros
         FROM pago
         WHERE fecha_pago::date = CURRENT_DATE
+          AND referencia IS DISTINCT FROM 'Pagado con la garantía'   -- movimiento interno: no entra ni sale plata
         GROUP BY 1
         """, r => (r.Valor<string>("grupo"), r.Valor<decimal>("monto"), r.Valor<int>("cobros")));
 
     // ---------- Dashboard del administrador ----------
     // Ingreso por alquiler, como lo define la consigna: anticipos y pagos de alquiler
     // (sin garantías, devoluciones de garantía ni multas). Igual que el reporte 5 y la cifra del mes.
-    private const string Ingreso = "p.concepto IN ('ANTICIPO','ALQUILER')";
+    // Lo que se devuelve al cancelar una reserva (DEVOLUCION_PAGO) se resta.
+    private const string Ingreso = "p.concepto IN ('ANTICIPO','ALQUILER','DEVOLUCION_PAGO')";
+    private const string MontoIngreso = "CASE WHEN p.concepto = 'DEVOLUCION_PAGO' THEN -p.monto ELSE p.monto END";
 
     public Task<List<Barra>> IngresosPorMesAsync(int meses) => db.ListarAsync($"""
         SELECT to_char(m.mes, 'YYYY-MM') AS mes,
-               COALESCE((SELECT SUM(p.monto) FROM pago p WHERE {Ingreso}
+               COALESCE((SELECT SUM({MontoIngreso}) FROM pago p WHERE {Ingreso}
                          AND date_trunc('month', p.fecha_pago) = m.mes), 0) AS monto,
                (SELECT COUNT(*) FROM alquiler a WHERE date_trunc('month', a.fecha_registro) = m.mes)::int AS alquileres
         FROM generate_series(date_trunc('month', CURRENT_DATE) - make_interval(months => @n - 1),
@@ -84,7 +87,7 @@ public sealed class InicioRepositorio(Db db)
         """, r => new Barra(r.Valor<string>("vestido"), r.Valor<decimal>("monto"), $"{r.Valor<int>("veces")} veces alquilado"), ("n", cuantos));
 
     public Task<List<Barra>> PorMetodoAsync() => db.ListarAsync($"""
-        SELECT p.metodo_pago, SUM(p.monto) AS monto, COUNT(*)::int AS pagos
+        SELECT p.metodo_pago, SUM({MontoIngreso}) AS monto, COUNT(*)::int AS pagos
         FROM pago p WHERE {Ingreso}
         GROUP BY p.metodo_pago
         ORDER BY monto DESC
@@ -100,7 +103,7 @@ public sealed class InicioRepositorio(Db db)
 
     public Task<(int Alquileres, decimal IngresoAnterior)> MesAsync() => db.ObtenerAsync($"""
         SELECT (SELECT COUNT(*) FROM alquiler WHERE date_trunc('month', fecha_registro) = date_trunc('month', CURRENT_DATE))::int AS alquileres,
-               (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE {Ingreso}
+               (SELECT COALESCE(SUM({MontoIngreso}), 0) FROM pago p WHERE {Ingreso}
                 AND date_trunc('month', p.fecha_pago) = date_trunc('month', CURRENT_DATE) - interval '1 month') AS anterior
         """, r => (r.Valor<int>("alquileres"), r.Valor<decimal>("anterior")));
 

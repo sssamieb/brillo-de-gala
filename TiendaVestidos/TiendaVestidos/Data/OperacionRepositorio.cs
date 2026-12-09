@@ -43,16 +43,18 @@ public sealed class PagoRepositorio(Db db)
 
     // Reporte 5: ingresos por alquiler = pagos ANTICIPO + ALQUILER del intervalo.
     // No incluye GARANTIA (dinero que se devuelve), DEVOLUCION_GARANTIA (salida) ni MULTA.
+    // Lo devuelto al cancelar una reserva (DEVOLUCION_PAGO) se resta de los anticipos, que es lo que se devuelve.
     // El límite superior es exclusivo (hasta + 1 día) para incluir todas las horas del último día.
     public async Task<ReporteIngresos> IngresosAsync(DateOnly desde, DateOnly hasta)
     {
         var reporte = new ReporteIngresos { Desde = desde, Hasta = hasta };
         reporte.PorMetodo = await db.ListarAsync("""
             SELECT metodo_pago,
-                   COALESCE(SUM(monto) FILTER (WHERE concepto = 'ANTICIPO'), 0) AS anticipos,
+                   COALESCE(SUM(monto) FILTER (WHERE concepto = 'ANTICIPO'), 0)
+                   - COALESCE(SUM(monto) FILTER (WHERE concepto = 'DEVOLUCION_PAGO'), 0) AS anticipos,
                    COALESCE(SUM(monto) FILTER (WHERE concepto = 'ALQUILER'), 0) AS alquileres
             FROM pago
-            WHERE concepto IN ('ANTICIPO', 'ALQUILER')
+            WHERE concepto IN ('ANTICIPO', 'ALQUILER', 'DEVOLUCION_PAGO')
               AND fecha_pago >= @desde AND fecha_pago < @hasta::date + 1
             GROUP BY metodo_pago
             ORDER BY SUM(monto) DESC, metodo_pago
@@ -60,7 +62,7 @@ public sealed class PagoRepositorio(Db db)
             ("desde", desde), ("hasta", hasta));
         reporte.Pagos = await db.ListarAsync($"""
             {Select}
-            WHERE p.concepto IN ('ANTICIPO', 'ALQUILER')
+            WHERE p.concepto IN ('ANTICIPO', 'ALQUILER', 'DEVOLUCION_PAGO')
               AND p.fecha_pago >= @desde AND p.fecha_pago < @hasta::date + 1
             ORDER BY p.fecha_pago, p.id_pago
             """, Mapear, ("desde", desde), ("hasta", hasta));
@@ -69,8 +71,8 @@ public sealed class PagoRepositorio(Db db)
 
     // Ingresos del mes actual para la página de inicio.
     public Task<decimal> IngresosMesActualAsync() => db.EscalarAsync<decimal>("""
-        SELECT COALESCE(SUM(monto), 0) FROM pago
-        WHERE concepto IN ('ANTICIPO', 'ALQUILER')
+        SELECT COALESCE(SUM(CASE WHEN concepto = 'DEVOLUCION_PAGO' THEN -monto ELSE monto END), 0) FROM pago
+        WHERE concepto IN ('ANTICIPO', 'ALQUILER', 'DEVOLUCION_PAGO')
           AND fecha_pago >= date_trunc('month', CURRENT_DATE)
           AND fecha_pago < date_trunc('month', CURRENT_DATE) + INTERVAL '1 month'
         """);

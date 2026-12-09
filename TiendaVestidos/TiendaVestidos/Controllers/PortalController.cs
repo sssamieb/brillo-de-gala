@@ -11,7 +11,7 @@ namespace TiendaVestidos.Controllers;
 // El id del cliente sale de la sesión, nunca de la URL: así no puede ver datos de otra persona.
 [Authorize(Roles = Roles.Cliente)]
 public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pagos, VestidoRepositorio vestidos,
-    CatalogoRepositorio catalogos, ClienteRepositorio clientes, UsuarioRepositorio usuarios, TiendaVestidos.Services.AlquilerService servicio) : BaseController
+    CatalogoRepositorio catalogos, ClienteRepositorio clientes, UsuarioRepositorio usuarios, TiendaVestidos.Services.AlquilerService servicio, TiendaVestidos.Services.ReglasTienda reglas) : BaseController
 {
     private int IdCliente => User.Entero(Sesion.IdCliente) ?? throw new InvalidOperationException("La sesión no tiene cliente.");
 
@@ -54,7 +54,7 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
         var ini = inicio is DateOnly i && i >= hoy ? i : hoy.AddDays(1);
         var fn = fin is DateOnly f && f >= ini ? f : ini.AddDays(1);
         var libre = (await vestidos.DisponiblesAsync(ini, fn, null, null)).Any(x => x.IdVestido == id);
-        var modelo = new VestidoParaCliente(v, ini, fn, libre);
+        var modelo = new VestidoParaCliente(v, ini, fn, libre, reglas.Actuales, await ProblemaParaReservarAsync(ini));
         return Request.Headers["X-Ficha"] == "1" ? PartialView("_Vestido", modelo) : View("Vestido", modelo);
     }
 
@@ -70,16 +70,21 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
             Aviso("Revise las fechas: deben ser desde hoy en adelante y «hasta» no puede ser antes de «desde».");
             return volver;
         }
+        if (await ProblemaParaReservarAsync(inicio) is string problema)
+        {
+            Aviso(problema);
+            return volver;
+        }
         if (await usuarios.EmpleadoReservasWebAsync() is not int idEmpleado)
         {
             Aviso("Por ahora no se puede reservar por internet. Llame a la tienda, por favor.");
             return volver;
         }
-        var r = await servicio.RegistrarAsync(new AlquilerNuevo
+        var r = await servicio.RegistrarAsync(esAdmin: false, vm: new AlquilerNuevo
         {
             IdCliente = IdCliente,
             IdEmpleado = idEmpleado,
-            Observaciones = "Reserva hecha por el cliente desde el portal.",
+            Observaciones = Estados.Alquiler.NotaReservaWeb,
             Detalles = [new DetalleNuevo { IdVestido = idVestido, FechaInicio = inicio, FechaFin = fin }],
         });
         if (!r.Exito)
@@ -87,8 +92,20 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
             Aviso("No se pudo reservar: " + string.Join(" ", r.Errores));
             return volver;
         }
-        Exito("¡Listo! El vestido quedó reservado a su nombre. Páguelo y retírelo en la tienda el día que empieza la reserva.");
+        Exito($"¡Listo! El vestido quedó reservado a su nombre. Pague el anticipo en la tienda en las próximas {reglas.Actuales.HorasParaPagarAnticipo} horas; si no, la reserva se cancela sola.");
         return RedirectToAction(nameof(Alquiler), new { id = r.Id });
+    }
+
+    // Límites de las reservas por internet (Ajustes › Reglas de la tienda). null = puede reservar.
+    private async Task<string?> ProblemaParaReservarAsync(DateOnly inicio)
+    {
+        var r = reglas.Actuales;
+        if (inicio > DateOnly.FromDateTime(DateTime.Today).AddMonths(r.MesesAnticipacionWeb))
+            return $"Por internet se reserva con hasta {r.MesesAnticipacionWeb} {(r.MesesAnticipacionWeb == 1 ? "mes" : "meses")} de anticipación. Para fechas más lejanas, llame a la tienda.";
+        var tiene = await alquileres.ContarReservasAsync(IdCliente);
+        if (tiene >= r.ReservasWebMaximas)
+            return $"Ya tiene {tiene} {(tiene == 1 ? "reserva" : "reservas")} sin retirar; por internet se pueden tener hasta {r.ReservasWebMaximas} a la vez. Retire o cancele una para reservar otra.";
+        return null;
     }
 
     // El cliente puede cancelar su reserva mientras no haya retirado el vestido ni pagado nada.
@@ -132,10 +149,50 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
         return View(r);
     }
 
-    public async Task<IActionResult> Cuenta() => View(await clientes.ObtenerAsync(IdCliente));
+    // Mi perfil: se abre tocando el nombre o la foto de arriba (ya no está en el menú).
+    public async Task<IActionResult> Cuenta()
+    {
+        var cliente = await clientes.ObtenerAsync(IdCliente);
+        if (cliente is null) return NotFound();
+        var usuario = await usuarios.ObtenerAsync(User.Entero(System.Security.Claims.ClaimTypes.NameIdentifier) ?? 0);
+        var lista = await alquileres.ListarAsync(null, null, idCliente: IdCliente);
+        return View(new PerfilCliente(cliente, usuario, lista));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Contacto(string? telefono, string? correo, string? direccion)
+    {
+        static string? Limpio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+        (telefono, correo, direccion) = (Limpio(telefono), Limpio(correo), Limpio(direccion));
+        var errores = new List<string>();
+        if (telefono is { Length: > 20 }) errores.Add("El teléfono admite hasta 20 caracteres.");
+        if (correo is { Length: > 100 }) errores.Add("El correo admite hasta 100 caracteres.");
+        else if (correo is not null && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(correo))
+            errores.Add("El correo no tiene un formato válido (ej.: nombre@correo.com).");
+        if (direccion is { Length: > 200 }) errores.Add("La dirección admite hasta 200 caracteres.");
+        if (errores.Count > 0) Aviso(string.Join(" ", errores));
+        else
+        {
+            await clientes.CambiarContactoAsync(IdCliente, telefono, correo, direccion);
+            Exito("Sus datos de contacto quedaron guardados.");
+        }
+        return RedirectToAction(nameof(Cuenta));
+    }
 }
 
-public sealed record VestidoParaCliente(Vestido Vestido, DateOnly Inicio, DateOnly Fin, bool Libre)
+public sealed record PerfilCliente(Cliente Cliente, Usuario? Usuario, List<Alquiler> Alquileres)
 {
-    public int Dias => Fin.DayNumber - Inicio.DayNumber + 1;
+    private List<Alquiler> Validos => Alquileres.Where(a => a.Estado != Estados.Alquiler.Cancelado).ToList();
+    public int Cantidad => Validos.Count;
+    public int Vestidos => Validos.Sum(a => a.CantidadVestidos);
+    public decimal Deuda => Validos.Sum(a => a.Deuda);
+    public Alquiler? Proximo => Validos.Where(a => a.Estado is Estados.Alquiler.Reservado or Estados.Alquiler.Entregado)
+        .OrderBy(a => a.FechaInicio).FirstOrDefault();
+}
+
+public sealed record VestidoParaCliente(Vestido Vestido, DateOnly Inicio, DateOnly Fin, bool Libre,
+    TiendaVestidos.Services.Reglas Reglas, string? Problema)
+{
+    public int Dias => DetalleAlquiler.DiasDeAlquiler(Inicio, Fin);
+    public decimal Total => Vestido.PrecioAlquiler * Dias;
 }

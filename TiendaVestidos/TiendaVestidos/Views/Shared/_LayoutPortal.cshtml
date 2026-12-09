@@ -19,11 +19,10 @@
             <nav class="portal-nav" aria-label="Portal">
                 <a class="@Activo("Index", "Alquiler")" asp-controller="Portal" asp-action="Index">Mis alquileres</a>
                 <a class="@Activo("Catalogo")" asp-controller="Portal" asp-action="Catalogo">Catálogo</a>
-                <a class="@Activo("Cuenta")" asp-controller="Portal" asp-action="Cuenta">Mi cuenta</a>
             </nav>
             <div class="usuario">
                 <partial name="_BotonTema" model="@("")" />
-                <a class="quien-portal" asp-controller="Portal" asp-action="Cuenta" title="Mi cuenta">
+                <a class="quien-portal @Activo("Cuenta")" asp-controller="Portal" asp-action="Cuenta" title="Mi perfil" aria-current="@(accion == "Cuenta" ? "page" : null)">
                     <span class="avatar">@User.Iniciales()</span>
                     <span class="nombre">@User.NombrePersona()</span>
                 </a>
@@ -42,7 +41,6 @@
     <nav class="tabs-movil" aria-label="Portal">
         <a class="@Activo("Index", "Alquiler")" asp-controller="Portal" asp-action="Index">@Html.Ico("calendar-days")Alquileres</a>
         <a class="@Activo("Catalogo")" asp-controller="Portal" asp-action="Catalogo">@Html.Ico("search")Catálogo</a>
-        <a class="@Activo("Cuenta")" asp-controller="Portal" asp-action="Cuenta">@Html.Ico("user")Mi cuenta</a>
     </nav>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

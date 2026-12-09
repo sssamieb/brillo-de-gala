@@ -38,6 +38,15 @@ public class PagoController(PagoRepositorio repo, PagoService servicio, Alquiler
         return RedirectToAction("Details", "Alquiler", new { id = pago.IdAlquiler });
     }
 
+    // «Devolver al cliente» desde el detalle del alquiler (terminado o cancelado).
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DevolverAlCliente(int idAlquiler, string metodoPago, string? referencia)
+    {
+        var resultado = await servicio.DevolverAlClienteAsync(idAlquiler, metodoPago, referencia);
+        if (resultado.Exito) Exito(resultado.Mensaje); else Aviso(string.Join(" ", resultado.Errores));
+        return RedirectToAction("Details", "Alquiler", new { id = idAlquiler });
+    }
+
     private async Task<IActionResult> FormularioAsync(Pago pago)
     {
         var resumen = await alquileres.ResumenAsync(pago.IdAlquiler);

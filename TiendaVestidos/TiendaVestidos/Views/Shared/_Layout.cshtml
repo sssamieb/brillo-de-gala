@@ -57,7 +57,7 @@
                 <a class="@Activo("Reporte")" aria-current="@Actual("Reporte")" asp-controller="Reporte" asp-action="Index">@Html.Ico("chart-column")<span>Reportes</span></a>
                 @if (admin)
                 {
-                    var enAjustes = controlador is "Empleado" or "Usuario" or "Catalogo" || (controlador == "Home" && accion is "Ajustes" or "FotosInicio");
+                    var enAjustes = controlador is "Empleado" or "Usuario" or "Catalogo" || (controlador == "Home" && accion is "Ajustes" or "FotosInicio" or "Reglas");
                     <a class="@(enAjustes ? "activo" : "")" aria-current="@(enAjustes ? "page" : null)" asp-controller="Home" asp-action="Ajustes">@Html.Ico("sliders-horizontal")<span>Ajustes</span></a>
                 }
             </nav>

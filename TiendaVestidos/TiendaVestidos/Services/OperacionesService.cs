@@ -27,8 +27,8 @@ public sealed class PagoService(Db db)
         if (estado is null) return Resultado.Error("El alquiler no existe.");
         var r = (await AlquilerRepositorio.ResumenAsync(cn, tx, p.IdAlquiler))!;
 
-        if (estado == Estados.Alquiler.Cancelado && p.Concepto != Estados.Pago.DevolucionGarantia)
-            return Resultado.Error("El alquiler está cancelado: solo se puede registrar la devolución de la garantía.");
+        if (estado == Estados.Alquiler.Cancelado && !Estados.Pago.EsSalida(p.Concepto))
+            return Resultado.Error("El alquiler está cancelado: solo se puede devolver al cliente lo que pagó.");
 
         string? error = p.Concepto switch
         {
@@ -50,6 +50,12 @@ public sealed class PagoService(Db db)
                 "No hay garantía cobrada para devolver.",
             Estados.Pago.DevolucionGarantia when p.Monto > r.GarantiaEnCaja =>
                 $"No se puede devolver más de la garantía cobrada que queda ({Bs(r.GarantiaEnCaja)}).",
+            Estados.Pago.DevolucionPago when estado != Estados.Alquiler.Cancelado =>
+                "Lo pagado del alquiler se devuelve solo si la reserva se canceló y no se llevó el vestido.",
+            Estados.Pago.DevolucionPago when r.PagadoAlquiler <= 0 =>
+                "No hay nada pagado del alquiler para devolver.",
+            Estados.Pago.DevolucionPago when p.Monto > r.PagadoAlquiler =>
+                $"No se puede devolver más de lo pagado ({Bs(r.PagadoAlquiler)}).",
             Estados.Pago.Multa when r.MultasPendientes <= 0 =>
                 "El alquiler no tiene multas pendientes de pago.",
             Estados.Pago.Multa when p.Monto > r.MultasPendientes =>
@@ -64,6 +70,64 @@ public sealed class PagoService(Db db)
         var saldo = p.Concepto is Estados.Pago.Anticipo or Estados.Pago.Alquiler
             ? $" Saldo pendiente del alquiler: {Bs(r.SaldoAlquiler - p.Monto)}." : "";
         return Resultado.Ok(id, $"Pago {Estados.Texto(p.Concepto).ToLower()} de {Bs(p.Monto)} registrado.{saldo}");
+    }
+
+    // «Devolver al cliente», cuando ya no hay vestidos fuera:
+    //  - alquiler CANCELADO (no se llevó el vestido): se le devuelve lo pagado y la garantía;
+    //  - alquiler FINALIZADO: con la garantía se paga lo que debe (saldo y multas) y se devuelve el resto.
+    //    Pagar con la garantía son dos movimientos que se compensan (el pago y la salida de la garantía),
+    //    marcados «Pagado con la garantía»: no entra ni sale plata de la caja.
+    public async Task<Resultado> DevolverAlClienteAsync(int idAlquiler, string metodo, string? referencia)
+    {
+        if (!Estados.Pago.Metodos.Contains(metodo)) return Resultado.Error("El método de pago no es válido.");
+        if (metodo != "EFECTIVO" && string.IsNullOrWhiteSpace(referencia))
+            return Resultado.Error("Para devolver por QR, transferencia o tarjeta escriba el número de transacción.");
+
+        await using var cn = await db.AbrirAsync();
+        await using var tx = await cn.BeginTransactionAsync();
+        var estado = await AlquilerRepositorio.EstadoBloqueadoAsync(cn, tx, idAlquiler);
+        if (estado is null) return Resultado.Error("El alquiler no existe.");
+        if (estado is not (Estados.Alquiler.Cancelado or Estados.Alquiler.Finalizado))
+            return Resultado.Error("Se devuelve al cliente cuando el alquiler terminó o se canceló.");
+        var r = (await AlquilerRepositorio.ResumenAsync(cn, tx, idAlquiler))!;
+
+        async Task Mover(decimal monto, string concepto, string metodoPago, string? refe)
+        {
+            if (monto > 0)
+                await PagoRepositorio.InsertarAsync(cn, tx, new Pago { IdAlquiler = idAlquiler, Monto = monto, MetodoPago = metodoPago, Concepto = concepto, Referencia = refe });
+        }
+
+        var partes = new List<string>();
+        decimal entregado;
+        if (estado == Estados.Alquiler.Cancelado)
+        {
+            entregado = Math.Max(0, r.PagadoAlquiler) + r.GarantiaEnCaja;
+            if (entregado <= 0) return Resultado.Error("No hay nada que devolver.");
+            await Mover(Math.Max(0, r.PagadoAlquiler), Estados.Pago.DevolucionPago, metodo, referencia);
+            await Mover(r.GarantiaEnCaja, Estados.Pago.DevolucionGarantia, metodo, referencia);
+            if (r.PagadoAlquiler > 0) partes.Add($"{Bs(r.PagadoAlquiler)} que había pagado");
+            if (r.GarantiaEnCaja > 0) partes.Add($"{Bs(r.GarantiaEnCaja)} de garantía");
+        }
+        else
+        {
+            if (r.GarantiaEnCaja <= 0) return Resultado.Error("No queda garantía para devolver.");
+            var paraSaldo = Math.Min(Math.Max(0, r.SaldoAlquiler), r.GarantiaEnCaja);
+            var paraMultas = Math.Min(Math.Max(0, r.MultasPendientes), r.GarantiaEnCaja - paraSaldo);
+            await Mover(paraSaldo, Estados.Pago.Alquiler, "EFECTIVO", Estados.Pago.PagadoConGarantia);
+            await Mover(paraMultas, Estados.Pago.Multa, "EFECTIVO", Estados.Pago.PagadoConGarantia);
+            await Mover(paraSaldo + paraMultas, Estados.Pago.DevolucionGarantia, "EFECTIVO", Estados.Pago.PagadoConGarantia);
+            entregado = r.GarantiaEnCaja - paraSaldo - paraMultas;
+            await Mover(entregado, Estados.Pago.DevolucionGarantia, metodo, referencia);
+            if (paraSaldo > 0) partes.Add($"se pagaron {Bs(paraSaldo)} del alquiler");
+            if (paraMultas > 0) partes.Add($"se pagaron {Bs(paraMultas)} de multas");
+            var sigueDebiendo = r.Deuda - paraSaldo - paraMultas;
+            partes.Add(entregado > 0 ? $"se le devuelven {Bs(entregado)}" : "no queda nada para devolverle");
+            if (sigueDebiendo > 0) partes.Add($"todavía debe {Bs(sigueDebiendo)}");
+        }
+        await tx.CommitAsync();
+        return Resultado.Ok(idAlquiler, estado == Estados.Alquiler.Cancelado
+            ? $"Devuelto al cliente: {string.Join(" y ", partes)} ({Bs(entregado)} en total)."
+            : $"Con la garantía de {Bs(r.GarantiaEnCaja)}: {string.Join(", ", partes)}.");
     }
 }
 

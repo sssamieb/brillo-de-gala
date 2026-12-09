@@ -36,26 +36,27 @@
                 @foreach (var a in Model.Entregas)
                 {
                     var saldo = Model.Saldos.GetValueOrDefault(a.IdAlquiler);
-                    var atrasada = a.FechaInicio < hoy;
+                    var manana = a.FechaInicio > hoy;
                     <div class="item">
                         <div class="principal">
                             <a class="num" asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">N.º @a.IdAlquiler</a>
                             <strong>@a.Cliente</strong>
-                            <div class="detalle">@a.Vestidos · del @a.FechaInicio.Fecha() al @a.FechaFin.Fecha()@(atrasada ? " · debía salir antes" : "")</div>
+                            <div class="detalle">@a.Vestidos · del @a.FechaInicio.Fecha() al @a.FechaFin.Fecha()@(manana ? " · empieza mañana" : "")</div>
                         </div>
                         <div class="acciones">
                             @if (saldo > 0)
                             {
-                                <span class="etiqueta-estado tono-warning">Saldo @saldo.Bs()</span>
-                                <a class="btn btn-sm btn-suave" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@a.IdAlquiler" asp-route-concepto="ALQUILER">Cobrar</a>
+                                @* Para entregar tiene que estar pagado el alquiler y cobrada la garantía. *@
+                                <span class="etiqueta-estado tono-warning">Falta cobrar @saldo.Bs()</span>
+                                <a class="btn btn-sm btn-primary" asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler">@Html.Ico("banknote") Cobrar</a>
                             }
                             else
                             {
                                 <span class="etiqueta-estado tono-success">Pagado</span>
+                                <form asp-controller="Alquiler" asp-action="Entregar" asp-route-id="@a.IdAlquiler" method="post">
+                                    <button type="submit" class="btn btn-sm btn-primary">@Html.Ico("package-check") Entregar</button>
+                                </form>
                             }
-                            <form asp-controller="Alquiler" asp-action="Entregar" asp-route-id="@a.IdAlquiler" method="post">
-                                <button type="submit" class="btn btn-sm btn-primary">@Html.Ico("package-check") Entregar</button>
-                            </form>
                         </div>
                     </div>
                 }
@@ -65,6 +66,36 @@
                 }
             </div>
         </section>
+
+        @if (Model.NoVinieron.Count > 0)
+        {
+            <section class="mb-4" aria-labelledby="tNoVinieron">
+                <div class="seccion-cabeza">
+                    <h2 id="tNoVinieron">No vinieron a retirar <span class="contador">@Model.NoVinieron.Count</span></h2>
+                </div>
+                <div class="lista-tarjeta">
+                    @foreach (var a in Model.NoVinieron)
+                    {
+                        var pagado = Model.Saldos.GetValueOrDefault(a.IdAlquiler) < a.Total;
+                        <div class="item">
+                            <div class="principal">
+                                <a class="num" asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = a.IdAlquiler })">N.º @a.IdAlquiler</a>
+                                <strong>@a.Cliente</strong>
+                                <div class="detalle">@a.Vestidos · tenía que retirarlo el @a.FechaInicio.Fecha()</div>
+                            </div>
+                            <div class="acciones">
+                                <span class="etiqueta-estado tono-danger">No vino</span>
+                                <a class="btn btn-sm btn-suave" asp-controller="Alquiler" asp-action="Details" asp-route-id="@a.IdAlquiler">Entregar igual</a>
+                                <form asp-controller="Alquiler" asp-action="Cancelar" asp-route-id="@a.IdAlquiler" method="post"
+                                      onsubmit="return confirm('¿Cancelar la reserva N.º @a.IdAlquiler? El vestido queda libre.@(pagado ? " Después devuélvale lo que pagó." : "")');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">@Html.Ico("x") Cancelar reserva</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
 
         <section aria-labelledby="tDevoluciones">
             <div class="seccion-cabeza">
@@ -108,7 +139,7 @@
                 <div class="fila"><span>Efectivo</span><span>@Caja("EFECTIVO").Bs()</span></div>
                 <div class="fila"><span>QR, transferencia y tarjeta</span><span>@Caja("OTROS").Bs()</span></div>
                 <div class="fila"><span>Garantías cobradas</span><span>@Caja("GARANTIA").Bs()</span></div>
-                <div class="fila"><span>Garantías devueltas</span><span>− @Caja("GARANTIA_DEVUELTA").Bs()</span></div>
+                <div class="fila"><span>Devuelto a clientes</span><span>− @Caja("GARANTIA_DEVUELTA").Bs()</span></div>
                 <hr class="my-2" />
                 <div class="fila fw-bold"><span>Total en caja</span><span>@totalCaja.Bs()</span></div>
             </div>

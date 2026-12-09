@@ -55,11 +55,14 @@ public class ReporteController(VestidoRepositorio vestidos, CatalogoRepositorio 
     public async Task<IActionResult> Pendientes() => View(await alquileres.PendientesDevolucionAsync());
 
     // 4. Pagos y saldos pendientes, diferenciando garantía y multas.
-    public async Task<IActionResult> Saldos(bool soloPendientes = false)
+    public async Task<IActionResult> Saldos(bool soloPendientes = false, bool conDeuda = false)
     {
-        ViewBag.SoloPendientes = soloPendientes;
+        ViewBag.SoloPendientes = soloPendientes && !conDeuda;
+        ViewBag.ConDeuda = conDeuda;
         var lista = await alquileres.ResumenesAsync();
-        if (soloPendientes)
+        if (conDeuda)   // terminados (volvieron los vestidos) que todavía deben alquiler o multas
+            lista = lista.Where(r => r.Estado == Estados.Alquiler.Finalizado && r.Deuda > 0).ToList();
+        else if (soloPendientes)
             lista = lista.Where(r => r.SaldoAlquiler > 0 || r.GarantiaPorCobrar > 0 || r.MultasPendientes > 0).ToList();
         return View(lista);
     }

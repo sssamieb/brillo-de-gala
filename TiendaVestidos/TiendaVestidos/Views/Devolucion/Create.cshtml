@@ -3,6 +3,7 @@
     ViewData["Title"] = "Registrar devolución";
     var d = (DetalleAlquiler)ViewBag.Detalle;
     bool enviar = ViewBag.EnviarAMantenimiento;
+    decimal multaPorDia = ViewBag.MultaPorDia;
 }
 <div class="encabezado">
     <div>
@@ -30,7 +31,8 @@
                 </div>
                 <div class="col-md-6">
                     <label asp-for="MultaRetraso" class="form-label">Multa por retraso (Bs)</label>
-                    <input asp-for="MultaRetraso" class="form-control" type="number" step="0.01" min="0" />
+                    <input asp-for="MultaRetraso" class="form-control" type="number" step="0.01" min="0" id="multaRetraso" />
+                    <div class="form-text" id="multaAyuda"></div>
                     <span asp-validation-for="MultaRetraso"></span>
                 </div>
                 <div class="col-md-6">
@@ -76,10 +78,17 @@
     const prevista = new Date('@d.FechaFin.Iso()T00:00');
     const fecha = document.getElementById('fecha'), retraso = document.getElementById('retraso');
     const estado = document.getElementById('estado'), bloque = document.getElementById('bloque-mant');
+    // Multa sugerida: días de atraso × @multaPorDia.Bs() (se puede cambiar a mano).
+    const porDia = @multaPorDia.Numero(), multa = document.getElementById('multaRetraso'), multaAyuda = document.getElementById('multaAyuda');
+    let multaTocada = false;
+    multa.addEventListener('input', () => multaTocada = true);
     function mostrar() {
         const dias = Math.round((new Date(fecha.value + 'T00:00') - prevista) / 86400000);
         retraso.textContent = isNaN(dias) ? '' : dias > 0 ? `${dias} ${dias === 1 ? 'día' : 'días'} de retraso respecto a la fecha prevista.` : 'Devolución a tiempo.';
         retraso.className = 'form-text ' + (dias > 0 ? 'text-danger fw-semibold' : '');
+        const sugerida = Math.max(0, isNaN(dias) ? 0 : dias) * porDia;
+        if (!multaTocada) multa.value = sugerida.toFixed(2);
+        multaAyuda.textContent = dias > 0 ? `${dias} ${dias === 1 ? 'día' : 'días'} × Bs ${porDia.toFixed(2)} = Bs ${sugerida.toFixed(2)}` : 'Sin atraso, no hay multa.';
         bloque.style.display = estado.value === 'BUENO' ? 'none' : '';
     }
     fecha.addEventListener('change', mostrar); estado.addEventListener('change', mostrar); mostrar();

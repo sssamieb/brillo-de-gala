@@ -14,7 +14,13 @@ public sealed class AlquilerRepositorio(Db db)
                COUNT(d.id_detalle) FILTER (WHERE d.estado <> 'CANCELADO')::int AS cantidad,
                COALESCE(SUM(d.subtotal) FILTER (WHERE d.estado <> 'CANCELADO'), 0) AS total,
                MIN(d.fecha_inicio) AS fecha_inicio, MAX(d.fecha_fin) AS fecha_fin,
-               string_agg(v.nombre, ', ' ORDER BY d.id_detalle) AS vestidos
+               string_agg(v.nombre, ', ' ORDER BY d.id_detalle) AS vestidos,
+               GREATEST(COALESCE(SUM(d.subtotal) FILTER (WHERE d.estado <> 'CANCELADO'), 0)
+                        - (SELECT COALESCE(SUM(CASE WHEN p.concepto = 'DEVOLUCION_PAGO' THEN -p.monto ELSE p.monto END), 0)
+                           FROM pago p WHERE p.id_alquiler = a.id_alquiler AND p.concepto IN ('ANTICIPO', 'ALQUILER', 'DEVOLUCION_PAGO')), 0)
+               + GREATEST((SELECT COALESCE(SUM(dv.total_multa), 0) FROM devolucion dv
+                           JOIN detalle_alquiler x ON x.id_detalle = dv.id_detalle WHERE x.id_alquiler = a.id_alquiler)
+                        - (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_alquiler = a.id_alquiler AND p.concepto = 'MULTA'), 0) AS deuda
         FROM alquiler a
         JOIN cliente c ON c.id_cliente = a.id_cliente
         JOIN empleado e ON e.id_empleado = a.id_empleado
@@ -40,6 +46,7 @@ public sealed class AlquilerRepositorio(Db db)
         FechaInicio = r.Valor<DateOnly?>("fecha_inicio"),
         FechaFin = r.Valor<DateOnly?>("fecha_fin"),
         Vestidos = r.Valor<string?>("vestidos"),
+        Deuda = r.Valor<decimal>("deuda"),
     };
 
     public Task<List<Alquiler>> ListarAsync(string? estado, string? buscar, int? idCliente = null, int? idEmpleado = null) => db.ListarAsync($"""
@@ -127,7 +134,8 @@ public sealed class AlquilerRepositorio(Db db)
             FROM detalle_alquiler WHERE estado <> 'CANCELADO' GROUP BY id_alquiler
         ), pag AS (
             SELECT id_alquiler,
-                   SUM(monto) FILTER (WHERE concepto IN ('ANTICIPO', 'ALQUILER')) AS alquiler,
+                   SUM(CASE WHEN concepto = 'DEVOLUCION_PAGO' THEN -monto ELSE monto END)
+                       FILTER (WHERE concepto IN ('ANTICIPO', 'ALQUILER', 'DEVOLUCION_PAGO')) AS alquiler,
                    SUM(monto) FILTER (WHERE concepto = 'GARANTIA') AS garantia,
                    SUM(monto) FILTER (WHERE concepto = 'DEVOLUCION_GARANTIA') AS devuelto,
                    SUM(monto) FILTER (WHERE concepto = 'MULTA') AS multa
@@ -172,6 +180,10 @@ public sealed class AlquilerRepositorio(Db db)
     // Versión dentro de una transacción (para validar un pago justo antes de guardarlo).
     public static async Task<ResumenCuenta?> ResumenAsync(NpgsqlConnection cn, NpgsqlTransaction tx, int id) =>
         (await Db.ListarAsync(cn, tx, $"{SqlResumen} WHERE a.id_alquiler = @id", MapearResumen, ("id", id))).FirstOrDefault();
+
+    // Reservas vigentes (sin retirar) de un cliente: para el límite de reservas por internet.
+    public Task<int> ContarReservasAsync(int idCliente) => db.EscalarAsync<int>(
+        "SELECT COUNT(*)::int FROM alquiler WHERE id_cliente = @c AND estado = 'RESERVADO'", ("c", idCliente));
 
     // ---------- Reporte 3: entregados pendientes de devolución ----------
     public Task<List<PendienteDevolucion>> PendientesDevolucionAsync() => db.ListarAsync("""

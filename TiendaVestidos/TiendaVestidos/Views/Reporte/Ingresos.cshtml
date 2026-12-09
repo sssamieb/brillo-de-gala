@@ -49,7 +49,7 @@
                             <td>@p.Cliente</td>
                             <td>@Estados.Texto(p.Concepto)</td>
                             <td>@Estados.Texto(p.MetodoPago)</td>
-                            <td class="num">@p.Monto.Bs()</td>
+                            <td class="num @(Estados.Pago.EsSalida(p.Concepto) ? "text-danger" : "")">@(Estados.Pago.EsSalida(p.Concepto) ? "− " : "")@p.Monto.Bs()</td>
                         </tr>
                     }
                     </tbody>

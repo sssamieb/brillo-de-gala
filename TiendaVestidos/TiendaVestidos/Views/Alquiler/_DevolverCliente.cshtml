@@ -1,0 +1,49 @@
+@model ResumenCuenta
+@* «Devolver al cliente»: cuando el alquiler terminó (se paga la deuda con la garantía y se devuelve el resto)
+   o se canceló sin llevarse el vestido (se devuelve lo pagado y la garantía). *@
+@{
+    var cancelado = Model.Estado == Estados.Alquiler.Cancelado;
+    var deuda = Model.Deuda;
+    var usado = cancelado ? 0 : Math.Min(deuda, Model.GarantiaEnCaja);
+    var devolver = cancelado ? Math.Max(0, Model.PagadoAlquiler) + Model.GarantiaEnCaja : Model.GarantiaEnCaja - usado;
+}
+<section class="devolver-cliente" aria-labelledby="tDevolver">
+    <h2 id="tDevolver" class="h6">@Html.Ico("rotate-ccw") Devolver al cliente</h2>
+    <dl class="devolver-cuentas">
+        @if (cancelado)
+        {
+            if (Model.PagadoAlquiler > 0) { <div><dt>Lo que pagó del alquiler</dt><dd>@Model.PagadoAlquiler.Bs()</dd></div> }
+            if (Model.GarantiaEnCaja > 0) { <div><dt>Garantía</dt><dd>@Model.GarantiaEnCaja.Bs()</dd></div> }
+        }
+        else
+        {
+            <div><dt>Garantía guardada</dt><dd>@Model.GarantiaEnCaja.Bs()</dd></div>
+            if (usado > 0) { <div><dt>Menos lo que debe@(Model.MultasPendientes > 0 ? " (alquiler y multas)" : "")</dt><dd>− @usado.Bs()</dd></div> }
+        }
+        <div class="total"><dt>Se le devuelve</dt><dd>@devolver.Bs()</dd></div>
+    </dl>
+    @if (!cancelado && deuda > usado)
+    {
+        <p class="small text-danger mb-2">La garantía no alcanza: después de esto todavía debe @((deuda - usado).Bs()).</p>
+    }
+    <form method="post" asp-controller="Pago" asp-action="DevolverAlCliente" class="devolver-form"
+          onsubmit="return confirm('@(devolver > 0 ? $"¿Registrar la devolución de {devolver.Bs()} al cliente?" : "¿Usar la garantía para pagar lo que debe?")');">
+        <input type="hidden" name="idAlquiler" value="@Model.IdAlquiler" />
+        @if (devolver > 0)
+        {
+            <label class="form-label small" for="metodoDevolver">Cómo se le devuelve</label>
+            <select class="form-select form-select-sm" id="metodoDevolver" name="metodoPago" data-metodo-pago>
+                @foreach (var m in Estados.Pago.Metodos) { <option value="@m">@Estados.Texto(m)</option> }
+            </select>
+            <div data-referencia hidden>
+                <label class="form-label small mt-2" for="refDevolver">N.º de transacción</label>
+                <input class="form-control form-control-sm" id="refDevolver" name="referencia" spellcheck="false" />
+            </div>
+        }
+        else
+        {
+            <input type="hidden" name="metodoPago" value="EFECTIVO" />
+        }
+        <button class="btn btn-sm btn-primary w-100 mt-2">@(devolver > 0 ? $"Devolver {devolver.Bs()}" : "Usar la garantía para pagar")</button>
+    </form>
+</section>

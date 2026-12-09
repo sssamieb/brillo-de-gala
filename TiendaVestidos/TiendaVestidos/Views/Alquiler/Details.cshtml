@@ -5,18 +5,42 @@
     var pagos = (List<Pago>)ViewBag.Pagos;
     var reservado = Model.Estado == Estados.Alquiler.Reservado;
     var cancelado = Model.Estado == Estados.Alquiler.Cancelado;
+    var finalizado = Model.Estado == Estados.Alquiler.Finalizado;
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var desde = Model.Detalles.Where(d => d.Estado == Estados.Detalle.Reservado).Select(d => (DateOnly?)d.FechaInicio).Min();
+    var muyPronto = desde is DateOnly ini && ini > hoy.AddDays(1);
+    var faltaCobrar = r.FaltaParaEntregar;
+    var devolverAlCliente = (cancelado && (r.PagadoAlquiler > 0 || r.GarantiaEnCaja > 0)) || (finalizado && r.GarantiaEnCaja > 0);
 }
 <div class="encabezado">
     <div>
-        <h1>Alquiler N.º @Model.IdAlquiler <partial name="_Badge" model="Model.Estado" /></h1>
+        <h1>Alquiler N.º @Model.IdAlquiler <partial name="_Badge" model="Model.Estado" />@if (finalizado && r.Deuda > 0) { <span class="etiqueta-deuda">Con deuda</span> }</h1>
         <p class="sub">Registrado el @Model.FechaRegistro.Fecha() por @Model.Empleado</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         @if (reservado)
         {
-            <form method="post" asp-action="Entregar" asp-route-id="@Model.IdAlquiler">
-                <button class="btn btn-primary" title="El cliente se lleva los vestidos">Entregar vestidos</button>
-            </form>
+            @if (muyPronto)
+            {
+                <button class="btn btn-primary" disabled title="Se entrega desde el día anterior al inicio">Se entrega desde el @desde!.Value.AddDays(-1).Fecha()</button>
+            }
+            else if (faltaCobrar > 0)
+            {
+                <a class="btn btn-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler" asp-route-concepto="@(r.SaldoAlquiler > 0 ? "ANTICIPO" : "GARANTIA")">@Html.Ico("banknote") Cobrar @faltaCobrar.Bs() para entregar</a>
+                @if (User.EsAdmin())
+                {
+                    <form method="post" asp-action="Entregar" asp-route-id="@Model.IdAlquiler" asp-route-forzar="true"
+                          onsubmit="return confirm('Falta cobrar @faltaCobrar.Bs(). ¿Entregar igual?');">
+                        <button class="btn btn-outline-secondary">Entregar sin cobrar</button>
+                    </form>
+                }
+            }
+            else
+            {
+                <form method="post" asp-action="Entregar" asp-route-id="@Model.IdAlquiler">
+                    <button class="btn btn-primary" title="El cliente se lleva los vestidos">@Html.Ico("package-check") Entregar vestidos</button>
+                </form>
+            }
             <form method="post" asp-action="Cancelar" asp-route-id="@Model.IdAlquiler" onsubmit="return confirm('¿Cancelar el alquiler N.º @Model.IdAlquiler? Los vestidos quedarán libres.');">
                 <button class="btn btn-outline-danger">Cancelar alquiler</button>
             </form>
@@ -41,7 +65,7 @@
                         <tr>
                             <td><a asp-controller="Vestido" asp-action="Details" asp-route-id="@d.IdVestido">@d.CodigoVestido</a><div class="small text-muted">@d.NombreVestido</div></td>
                             <td class="small text-nowrap">@d.FechaInicio.Fecha() – @d.FechaFin.Fecha()<div class="text-muted">@d.Dias.Contar("día", "días")</div></td>
-                            <td class="num">@d.PrecioAlquiler.Bs()@if (d.Descuento > 0) { <div class="small text-muted">− @d.Descuento.Bs()</div> }</td>
+                            <td class="num">@d.PrecioAlquiler.Bs()<div class="small text-muted">@d.PrecioPorDia.Bs() × @d.Dias.Contar("día", "días")</div>@if (d.Descuento > 0) { <div class="small text-muted">descuento − @d.Descuento.Bs()</div> }</td>
                             <td class="num fw-semibold">@d.Subtotal.Bs()</td>
                             <td class="num">@d.Garantia.Bs()</td>
                             <td><partial name="_Badge" model="d.Estado" /></td>
@@ -84,7 +108,7 @@
                             <td>@Estados.Texto(p.Concepto)</td>
                             <td>@Estados.Texto(p.MetodoPago)</td>
                             <td class="small">@p.Referencia</td>
-                            <td class="num @(p.Concepto == Estados.Pago.DevolucionGarantia ? "text-danger" : "")">@(p.Concepto == Estados.Pago.DevolucionGarantia ? "− " : "")@p.Monto.Bs()</td>
+                            <td class="num @(Estados.Pago.EsSalida(p.Concepto) ? "text-danger" : "")">@(Estados.Pago.EsSalida(p.Concepto) ? "− " : "")@p.Monto.Bs()</td>
                         </tr>
                     }
                     </tbody>
@@ -143,8 +167,11 @@
                     @if (r.SaldoAlquiler > 0) { <a class="btn btn-sm btn-outline-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler" asp-route-concepto="@(reservado ? "ANTICIPO" : "ALQUILER")">Cobrar alquiler</a> }
                     @if (r.GarantiaPorCobrar > 0 && Model.Estado != Estados.Alquiler.Finalizado) { <a class="btn btn-sm btn-outline-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler" asp-route-concepto="GARANTIA">Cobrar garantía</a> }
                     @if (r.MultasPendientes > 0) { <a class="btn btn-sm btn-outline-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler" asp-route-concepto="MULTA">Cobrar multa</a> }
-                    @if (r.GarantiaEnCaja > 0 && Model.Estado != Estados.Alquiler.Entregado) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler" asp-route-concepto="DEVOLUCION_GARANTIA">Devolver garantía</a> }
                 </div>
+            }
+            @if (devolverAlCliente)
+            {
+                <div class="card-body border-top"><partial name="_DevolverCliente" model="r" /></div>
             }
         </div>
     </div>

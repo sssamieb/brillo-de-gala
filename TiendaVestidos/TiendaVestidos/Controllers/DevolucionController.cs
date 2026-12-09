@@ -7,7 +7,7 @@ using TiendaVestidos.Services;
 namespace TiendaVestidos.Controllers;
 
 [Authorize(Roles = Roles.Personal)]
-public class DevolucionController(DevolucionRepositorio repo, DevolucionService servicio, AlquilerRepositorio alquileres) : BaseController
+public class DevolucionController(DevolucionRepositorio repo, DevolucionService servicio, AlquilerRepositorio alquileres, ReglasTienda reglas) : BaseController
 {
     public async Task<IActionResult> Index(string? estado)
     {
@@ -27,7 +27,11 @@ public class DevolucionController(DevolucionRepositorio repo, DevolucionService 
         }
         ViewBag.Detalle = detalle;
         ViewBag.EnviarAMantenimiento = true;
-        return View(new Devolucion { IdDetalle = idDetalle, FechaDevolucion = DateOnly.FromDateTime(DateTime.Today) });
+        ViewBag.MultaPorDia = reglas.Actuales.MultaPorDia;
+        // Multa por retraso sugerida: días de atraso × multa por día (Ajustes › Reglas de la tienda). Se puede cambiar.
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var atraso = Math.Max(0, hoy.DayNumber - detalle.FechaFin.DayNumber);
+        return View(new Devolucion { IdDetalle = idDetalle, FechaDevolucion = hoy, MultaRetraso = atraso * reglas.Actuales.MultaPorDia });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -37,6 +41,7 @@ public class DevolucionController(DevolucionRepositorio repo, DevolucionService 
         if (detalle is null) return NotFound();
         ViewBag.Detalle = detalle;
         ViewBag.EnviarAMantenimiento = enviarAMantenimiento;
+        ViewBag.MultaPorDia = reglas.Actuales.MultaPorDia;
         if (!ModelState.IsValid) return View(devolucion);
 
         var resultado = await servicio.RegistrarAsync(devolucion, enviarAMantenimiento);

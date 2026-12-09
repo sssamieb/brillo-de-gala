@@ -38,6 +38,7 @@ O en GitHub: botón verde **Code › Download ZIP** y descomprimir.
    1. `01_estructura.sql`: las tablas.
    2. `02_datos.sql`: los datos de prueba (20 por tabla).
    3. `03_usuarios.sql`: las cuentas para entrar.
+   4. `04_reglas.sql`: el concepto de pago para devolver lo pagado y los datos de prueba ajustados a las reglas de la tienda.
 
 **O con la consola**, desde la carpeta del repositorio:
 
@@ -46,6 +47,7 @@ psql -U postgres -c "CREATE DATABASE tienda_vestidos ENCODING 'UTF8';"
 psql -U postgres -d tienda_vestidos -f bd/01_estructura.sql
 psql -U postgres -d tienda_vestidos -f bd/02_datos.sql
 psql -U postgres -d tienda_vestidos -f bd/03_usuarios.sql
+psql -U postgres -d tienda_vestidos -f bd/04_reglas.sql
 ```
 
 ### 4. Poner tu contraseña de PostgreSQL

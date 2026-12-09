@@ -36,7 +36,7 @@
                 <td class="celda-larga">@a.Vestidos</td>
                 <td class="text-nowrap">@a.FechaInicio.Fecha() – @a.FechaFin.Fecha()</td>
                 <td class="num">@a.Total.Bs()</td>
-                <td><partial name="_Badge" model="a.Estado" /></td>
+                <td><partial name="_Badge" model="a.Estado" />@if (a.ConDeuda && a.Estado == Estados.Alquiler.Finalizado) { <span class="etiqueta-deuda" title="Debe @a.Deuda.Bs()">Con deuda</span> }</td>
             </tr>
         }
         </tbody>

@@ -35,7 +35,7 @@ public class Vestido
     [Range(0, 99999999.99, ErrorMessage = "El precio de compra no puede ser negativo.")]
     public decimal? PrecioCompra { get; set; }
 
-    [Display(Name = "Precio de alquiler (Bs)")]
+    [Display(Name = "Precio por día (Bs)")]
     [Required(ErrorMessage = "El precio de alquiler es obligatorio.")]
     [Range(0.01, 99999999.99, ErrorMessage = "El precio de alquiler debe ser mayor a cero.")]
     public decimal PrecioAlquiler { get; set; }

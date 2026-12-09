@@ -9,7 +9,7 @@ namespace TiendaVestidos.Controllers;
 
 [Authorize(Roles = Roles.Personal)]
 public class AlquilerController(AlquilerRepositorio repo, AlquilerService servicio, ClienteRepositorio clientes,
-    EmpleadoRepositorio empleados, VestidoRepositorio vestidos, PagoRepositorio pagos) : BaseController
+    EmpleadoRepositorio empleados, VestidoRepositorio vestidos, PagoRepositorio pagos, ReglasTienda reglas) : BaseController
 {
     public async Task<IActionResult> Index(string? estado, string? q)
     {
@@ -24,6 +24,7 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
         var alquiler = await repo.ObtenerAsync(id);
         if (alquiler is null) return NotFound();
         ViewBag.Resumen = await repo.ResumenAsync(id);
+        ViewBag.Reglas = reglas.Actuales;
         ViewBag.Pagos = await pagos.ListarAsync(id, null, null);
         // Desde una lista se pide solo la ficha, para mostrarla en una ventana encima.
         if (Request.Headers["X-Ficha"] == "1") return PartialView("_Modal", alquiler);
@@ -56,7 +57,7 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
         ModelState.Remove(nameof(vm.IdEmpleado));
         if (!ModelState.IsValid) return await FormularioAsync(vm);
 
-        var resultado = await servicio.RegistrarAsync(vm);
+        var resultado = await servicio.RegistrarAsync(vm, User.EsAdmin());
         if (!resultado.Exito)
         {
             AgregarErrores(resultado);
@@ -67,9 +68,10 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Entregar(int id)
+    public async Task<IActionResult> Entregar(int id, bool forzar = false)
     {
-        var resultado = await servicio.EntregarAsync(id);
+        // Entregar sin haber cobrado todo: solo el administrador.
+        var resultado = await servicio.EntregarAsync(id, forzar && User.EsAdmin());
         if (resultado.Exito) OfrecerDeshacer(Url.Action(nameof(DeshacerEntrega), new { id }));
         return Responder(resultado, id);
     }
@@ -104,6 +106,7 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
         ViewBag.Clientes = await clientes.ListarActivosAsync();
         ViewBag.Empleados = await empleados.ListarActivosAsync();
         ViewBag.Vestidos = await vestidos.ListarOperativosAsync();
+        ViewBag.Reglas = reglas.Actuales;
         return View(vm);
     }
 }

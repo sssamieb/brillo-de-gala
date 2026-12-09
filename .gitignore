@@ -19,3 +19,6 @@ iconejemplo.jpg
 mockups/
 .playwright-mcp/
 __pycache__/
+
+# Reglas de la tienda que el administrador cambia en Ajustes (se crean al usar la app)
+App_Data/

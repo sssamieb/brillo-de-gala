@@ -1356,3 +1356,88 @@ p, .sub { text-wrap: pretty; }
     .historial-plata { flex: 1 1 100%; grid-auto-flow: column; justify-content: space-between; align-items: center; padding-top: .6rem; border-top: 1px solid var(--linea); }
     .historial-flecha { display: none; }
 }
+
+/* ===== Reglas: deuda, total por días, devolver al cliente ===== */
+.etiqueta-deuda { display: inline-flex; align-items: center; margin-left: .35rem; padding: .15rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
+    font-family: var(--bs-body-font-family); vertical-align: middle; background: color-mix(in srgb, #dc2626 12%, transparent); color: #b91c1c; }
+[data-tema="oscuro"] .etiqueta-deuda { color: #fca5a5; }
+h1 .etiqueta-deuda { font-size: .9rem; }
+.vc-total { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: .75rem 0 0; padding: .6rem .8rem;
+    border: 1px solid var(--linea); border-radius: .6rem; }
+.vc-total span { color: var(--gris); }
+.vc-total strong { font-size: 1.2rem; }
+.devolver-cliente h2 { display: flex; align-items: center; gap: .4rem; margin-bottom: .6rem; }
+.devolver-cuentas { margin: 0 0 .6rem; font-size: .9rem; }
+.devolver-cuentas > div { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; }
+.devolver-cuentas dt { font-weight: 400; color: var(--gris); }
+.devolver-cuentas dd { margin: 0; font-variant-numeric: tabular-nums; }
+.devolver-cuentas .total { border-top: 1px solid var(--linea); margin-top: .3rem; padding-top: .4rem; font-weight: 600; }
+.devolver-cuentas .total dt { color: inherit; font-weight: 600; }
+.reglas-form { display: grid; gap: 1.25rem; max-width: 60rem; }
+.reglas-grupo h2 { font-size: 1.25rem; margin-bottom: 1rem; }
+.reglas-fijas ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+.cuentas-caja .fila > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Portal: Mi perfil del cliente ===== */
+.portal-barra .usuario a.quien-portal.activo { background: var(--primario-suave); }
+.tabs-movil { grid-template-columns: repeat(2, 1fr); }
+.perfil-cliente { display: grid; gap: 1.25rem; max-width: 1040px; margin: 0 auto; }
+.pc-cabeza {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.25rem 1.5rem;
+    background: var(--noche); color: var(--noche-texto); border-radius: calc(var(--radio) * 1.6);
+    padding: clamp(1.25rem, 3vw, 2rem); position: relative; overflow: hidden;
+}
+.pc-cabeza::after {
+    content: ""; position: absolute; inset: auto -4rem -6rem auto; width: 16rem; height: 16rem; border-radius: 50%;
+    border: 1px solid rgba(226, 196, 111, .25); box-shadow: 0 0 0 2.5rem rgba(226, 196, 111, .05); pointer-events: none;
+}
+.pc-avatar {
+    width: 4.75rem; height: 4.75rem; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(145deg, #f3dfa2, #c9a44c); color: #121937;
+    font-family: var(--serif); font-size: 1.9rem; font-weight: 700; box-shadow: 0 0 0 4px rgba(243, 223, 162, .18);
+}
+.pc-quien h1 { color: #fff; font-size: clamp(1.7rem, 3.2vw, 2.3rem); margin: 0; line-height: 1.1; text-wrap: balance; }
+.pc-quien p { margin: .35rem 0 0; color: var(--noche-gris); }
+.pc-numeros { display: flex; gap: .75rem; margin: 0; position: relative; z-index: 1; }
+.pc-numeros div { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); border-radius: var(--radio); padding: .6rem 1rem; min-width: 6.5rem; }
+.pc-numeros dt { font-size: .8rem; font-weight: 500; color: var(--noche-gris); }
+.pc-numeros dd { margin: .1rem 0 0; font-family: var(--serif); font-size: 1.6rem; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-numeros dd.pc-al-dia { color: #9fe0d3; font-family: var(--sans); font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: .3rem; padding-top: .45rem; }
+.pc-numeros dd.pc-debe { color: #ffb4aa; font-family: var(--sans); font-size: 1rem; font-weight: 700; padding-top: .45rem; }
+.pc-proximo {
+    display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-radius: var(--radio);
+    background: var(--superficie); border: 1px solid var(--linea); border-left: 4px solid var(--oro-medio); color: var(--tinta);
+    transition: background-color .15s, transform .15s;
+}
+.pc-proximo:hover { background: var(--superficie-hover); text-decoration: none; color: var(--tinta); }
+.pc-proximo > span:nth-child(2) { display: grid; flex: 1; }
+.pc-proximo > span:nth-child(2) span { color: var(--gris); font-size: .9rem; }
+.pc-proximo-ico { width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--oro-claro); color: #5c4508; flex-shrink: 0; }
+.pc-columnas { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.pc-lado { display: grid; gap: 1.25rem; }
+.pc-ayuda { color: var(--gris); font-size: .9rem; margin: 0 0 .25rem; }
+.pc-form { display: grid; gap: .35rem; padding: 1.1rem 1.25rem 1.25rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: .8rem; }
+.pc-form label { font-weight: 600; font-size: .9rem; margin-top: .5rem; }
+.pc-form .btn { justify-self: start; margin-top: 1rem; display: inline-flex; align-items: center; gap: .4rem; }
+.pc-salir { width: 100%; color: var(--mal); }
+.pc-salir .ajuste-texto strong { color: var(--mal); }
+@media (max-width: 860px) {
+    .pc-cabeza { grid-template-columns: auto 1fr; }
+    .pc-numeros { grid-column: 1 / -1; }
+    .pc-numeros div { flex: 1; min-width: 0; }
+    .pc-columnas { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .pc-avatar { width: 3.75rem; height: 3.75rem; font-size: 1.5rem; }
+    .pc-numeros { gap: .5rem; }
+    .pc-numeros div { padding: .5rem .6rem; }
+}
+[data-tema="oscuro"] .pc-cabeza { background: linear-gradient(160deg, #1d2654, #121937); border: 1px solid var(--linea); }
+[data-tema="oscuro"] .pc-proximo-ico { background: #3a2f10; color: var(--oro); }
+.pc-numeros dd { font-variant-numeric: lining-nums tabular-nums; }
+.pc-salir { border-radius: 0 0 .8rem .8rem; }
+.pc-cabeza > * { min-width: 0; }
+@media (max-width: 860px) {
+    .pc-numeros { display: grid; grid-template-columns: 1fr 1fr 1.4fr; }
+    .pc-numeros dd.pc-debe { white-space: normal; line-height: 1.25; }
+}

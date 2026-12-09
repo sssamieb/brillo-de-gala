@@ -29,7 +29,7 @@
         <tbody>
         @foreach (var p in Model)
         {
-            var sale = p.Concepto == Estados.Pago.DevolucionGarantia;
+            var sale = Estados.Pago.EsSalida(p.Concepto);
             <tr class="fila-ficha" data-ficha="@Url.Action("Details", "Alquiler", new { id = p.IdAlquiler })" title="Alquiler N.º @p.IdAlquiler">
                 <td class="text-nowrap">@DateOnly.FromDateTime(p.FechaPago).Fecha()</td>
                 <td><a class="fw-semibold" asp-controller="Alquiler" asp-action="Details" asp-route-id="@p.IdAlquiler" data-ficha="@Url.Action("Details", "Alquiler", new { id = p.IdAlquiler })">@p.Cliente</a></td>

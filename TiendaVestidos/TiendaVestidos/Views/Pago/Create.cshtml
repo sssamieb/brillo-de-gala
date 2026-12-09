@@ -56,10 +56,12 @@
                     <tr><td>Garantía por cobrar</td><td class="num">@r.GarantiaPorCobrar.Bs()</td></tr>
                     <tr><td>Multas pendientes</td><td class="num">@r.MultasPendientes.Bs()</td></tr>
                     <tr><td>Garantía a devolver <span class="text-muted">(en caja)</span></td><td class="num">@r.GarantiaEnCaja.Bs()</td></tr>
+                    @if (r.Estado == Estados.Alquiler.Cancelado) { <tr><td>Lo pagado a devolver <span class="text-muted">(cancelado)</span></td><td class="num">@r.PagadoAlquiler.Bs()</td></tr> }
                 </tbody>
             </table>
             <div class="card-body small text-muted">
-                El anticipo se cobra mientras el alquiler está reservado. La garantía se devuelve cuando los vestidos vuelven.
+                El anticipo se cobra mientras el alquiler está reservado. Para entregar, el alquiler tiene que estar pagado y la garantía cobrada.
+                La garantía se devuelve cuando los vestidos vuelven; si se cancela y no se llevó el vestido, se devuelve también lo pagado.
                 Los ingresos por alquiler solo cuentan anticipos y pagos de alquiler.
             </div>
         </div>
@@ -70,7 +72,8 @@
     // Sugiere el monto máximo según el concepto elegido.
     const maximos = {
         ANTICIPO: @r.SaldoAlquiler.Numero(), ALQUILER: @r.SaldoAlquiler.Numero(), GARANTIA: @r.GarantiaPorCobrar.Numero(),
-        MULTA: @r.MultasPendientes.Numero(), DEVOLUCION_GARANTIA: @r.GarantiaEnCaja.Numero()
+        MULTA: @r.MultasPendientes.Numero(), DEVOLUCION_GARANTIA: @r.GarantiaEnCaja.Numero(),
+        DEVOLUCION_PAGO: @(r.Estado == Estados.Alquiler.Cancelado ? r.PagadoAlquiler.Numero() : "0")
     };
     const concepto = document.getElementById('concepto'), monto = document.getElementById('monto'), ayuda = document.getElementById('sugerencia');
     function sugerir(llenar) {

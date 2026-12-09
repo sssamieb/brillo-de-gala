@@ -28,6 +28,8 @@ builder.Services.AddScoped<CatalogoRepositorio>();
 builder.Services.AddScoped<VestidoRepositorio>();
 builder.Services.AddSingleton<TiendaVestidos.Services.FotosVestido>();
 builder.Services.AddSingleton<TiendaVestidos.Services.FotosInicio>();
+builder.Services.AddSingleton<TiendaVestidos.Services.ReglasTienda>();
+builder.Services.AddHostedService<TiendaVestidos.Services.VencerReservas>();
 builder.Services.AddScoped<AlquilerRepositorio>();
 builder.Services.AddScoped<PagoRepositorio>();
 builder.Services.AddScoped<DevolucionRepositorio>();

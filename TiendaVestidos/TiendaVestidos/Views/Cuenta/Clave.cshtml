@@ -5,7 +5,7 @@
     if (cliente) Layout = "_LayoutPortal";
     var volverControlador = cliente ? "Portal" : "Perfil";
     var volverAccion = cliente ? "Cuenta" : "Index";
-    var volverTexto = cliente ? "Mi cuenta" : "Mi perfil";
+    var volverTexto = "Mi perfil";
 }
 <a class="enlace-volver" asp-controller="@volverControlador" asp-action="@volverAccion">@Html.Ico("arrow-left") @volverTexto</a>
 <div class="encabezado">

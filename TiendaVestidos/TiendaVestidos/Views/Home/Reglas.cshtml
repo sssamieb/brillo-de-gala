@@ -1,0 +1,71 @@
+@model TiendaVestidos.Services.Reglas
+@{
+    ViewData["Title"] = "Reglas de la tienda";
+}
+<a class="enlace-volver" asp-action="Ajustes">@Html.Ico("arrow-left") Ajustes</a>
+<div class="encabezado">
+    <div>
+        <h1>Reglas de la tienda</h1>
+        <p class="sub">Los números con los que trabaja el sistema. Valen desde que se guardan, para los alquileres nuevos.</p>
+    </div>
+</div>
+
+<form method="post" class="reglas-form" novalidate>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <section class="panel reglas-grupo" aria-labelledby="rMostrador">
+        <h2 id="rMostrador">En el mostrador</h2>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <label asp-for="MultaPorDia" class="form-label"></label>
+                <input asp-for="MultaPorDia" class="form-control" type="number" step="0.01" min="0" />
+                <div class="form-text">Al recibir un vestido atrasado, el sistema sugiere días de atraso × este monto.</div>
+                <span asp-validation-for="MultaPorDia" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DescuentoMaximoEmpleado" class="form-label"></label>
+                <input asp-for="DescuentoMaximoEmpleado" class="form-control" type="number" step="1" min="0" max="100" />
+                <div class="form-text">Sobre el precio del alquiler. El administrador puede dar cualquier descuento y cambiar precios.</div>
+                <span asp-validation-for="DescuentoMaximoEmpleado" class="text-danger small"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel reglas-grupo" aria-labelledby="rInternet">
+        <h2 id="rInternet">Reservas que hacen los clientes por internet</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <label asp-for="ReservasWebMaximas" class="form-label"></label>
+                <input asp-for="ReservasWebMaximas" class="form-control" type="number" step="1" min="1" />
+                <span asp-validation-for="ReservasWebMaximas" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="MesesAnticipacionWeb" class="form-label"></label>
+                <input asp-for="MesesAnticipacionWeb" class="form-control" type="number" step="1" min="1" />
+                <span asp-validation-for="MesesAnticipacionWeb" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="HorasParaPagarAnticipo" class="form-label"></label>
+                <input asp-for="HorasParaPagarAnticipo" class="form-control" type="number" step="1" min="1" />
+                <div class="form-text">Si no paga nada en ese tiempo, la reserva se cancela sola y el vestido queda libre.</div>
+                <span asp-validation-for="HorasParaPagarAnticipo" class="text-danger small"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel reglas-grupo reglas-fijas" aria-labelledby="rFijas">
+        <h2 id="rFijas">Siempre se cumple</h2>
+        <ul>
+            <li>Se cobra por día: lo lleva el viernes y lo devuelve el sábado es 1 día.</li>
+            <li>Entre un alquiler y otro del mismo vestido queda 1 día libre para lavarlo.</li>
+            <li>Para entregar, el alquiler tiene que estar pagado y la garantía cobrada. Se entrega desde el día anterior al inicio.</li>
+            <li>Si se cancela y no se llevó el vestido, se le devuelve lo que pagó.</li>
+            <li>Al terminar, la garantía paga lo que se deba (saldo y multas) y se devuelve el resto.</li>
+        </ul>
+    </section>
+
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary">@Html.Ico("check") Guardar reglas</button>
+        <a class="btn btn-outline-secondary" asp-action="Ajustes">Cancelar</a>
+    </div>
+</form>

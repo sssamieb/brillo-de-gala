@@ -9,7 +9,8 @@ using TiendaVestidos.Services;
 namespace TiendaVestidos.Controllers;
 
 [Authorize]
-public class HomeController(InicioRepositorio inicio, AlquilerRepositorio alquileres, PagoRepositorio pagos, FotosInicio fotosInicio) : BaseController
+public class HomeController(InicioRepositorio inicio, AlquilerRepositorio alquileres, PagoRepositorio pagos, FotosInicio fotosInicio,
+    AlquilerService servicio, ReglasTienda reglas) : BaseController
 {
     // Cada rol entra a su propia página de inicio.
     public async Task<IActionResult> Index()
@@ -35,22 +36,38 @@ public class HomeController(InicioRepositorio inicio, AlquilerRepositorio alquil
     [Authorize(Roles = Roles.Personal)]
     public async Task<IActionResult> Mostrador()
     {
+        await servicio.VencerReservasWebAsync();   // por si el servicio de fondo todavía no pasó
         var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var reservas = await alquileres.ListarAsync(Estados.Alquiler.Reservado, null);
         var vm = new MostradorHoy
         {
-            Entregas = (await alquileres.ListarAsync(Estados.Alquiler.Reservado, null))
-                .Where(a => a.FechaInicio <= hoy).OrderBy(a => a.FechaInicio).ToList(),
+            // Se entrega desde el día anterior al inicio.
+            Entregas = reservas.Where(a => a.FechaInicio >= hoy && a.FechaInicio <= hoy.AddDays(1)).OrderBy(a => a.FechaInicio).ToList(),
+            NoVinieron = reservas.Where(a => a.FechaInicio < hoy).OrderBy(a => a.FechaInicio).ToList(),
             Devoluciones = (await alquileres.PendientesDevolucionAsync()).Where(p => p.FechaPrevista <= hoy).ToList(),
             Caja = await inicio.CajaDeHoyAsync(),
         };
-        foreach (var a in vm.Entregas)
-            vm.Saldos[a.IdAlquiler] = (await alquileres.ResumenAsync(a.IdAlquiler))?.SaldoAlquiler ?? 0;
+        foreach (var a in vm.Entregas.Concat(vm.NoVinieron))
+            vm.Saldos[a.IdAlquiler] = await alquileres.ResumenAsync(a.IdAlquiler) is { } r ? r.FaltaParaEntregar : 0;
         return View(vm);
     }
 
     // Ajustes: lo que el administrador usa poco (empleados, cuentas, catálogos), reunido en una sola página.
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Ajustes() => View(await inicio.AjustesAsync());
+
+    // Ajustes › Reglas de la tienda: multa por día, descuento del empleado y límites del portal.
+    [Authorize(Roles = Roles.Admin)]
+    public IActionResult Reglas() => View(reglas.Actuales);
+
+    [Authorize(Roles = Roles.Admin), HttpPost, ValidateAntiForgeryToken]
+    public IActionResult Reglas(Reglas nuevas)
+    {
+        if (!ModelState.IsValid) return View(nuevas);
+        reglas.Guardar(nuevas);
+        Exito("Reglas guardadas. Valen desde ahora para los alquileres nuevos.");
+        return RedirectToAction(nameof(Ajustes));
+    }
 
     // Ajustes › Fotos del inicio de sesión: las 4 fotos de la franja de arriba.
     [Authorize(Roles = Roles.Admin)]

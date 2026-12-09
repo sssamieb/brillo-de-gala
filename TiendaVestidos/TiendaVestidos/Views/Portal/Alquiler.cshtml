@@ -22,7 +22,13 @@
 </div>
 @if (Model.Estado == Estados.Alquiler.Reservado)
 {
-    <div class="alert alert-info d-flex gap-2 align-items-start" role="note">@Html.Ico("store")<div>Pase por la tienda a partir del <strong>@Model.Detalles.Min(d => d.FechaInicio).Fecha()</strong> para pagar y retirar su vestido. Traiga su carnet.</div></div>
+    <div class="alert alert-info d-flex gap-2 align-items-start" role="note">@Html.Ico("store")<div>
+        @if (porPortal && r is not { PagadoAlquiler: > 0 })
+        {
+            <text>Pague el anticipo en la tienda antes del <strong>@Model.FechaRegistro.AddHours(Reglas.Actuales.HorasParaPagarAnticipo).ToString("dd/MM/yyyy HH:mm")</strong>; si no, la reserva se cancela sola. </text>
+        }
+        Retire su vestido desde el <strong>@Model.Detalles.Min(d => d.FechaInicio).AddDays(-1).Fecha()</strong>, con el alquiler pagado y la garantía. Traiga su carnet.
+    </div></div>
 }
 
 <div class="row g-4">
@@ -65,7 +71,7 @@
                                     <td>@pg.FechaPago.Fecha()</td>
                                     <td>@Estados.Texto(pg.Concepto)</td>
                                     <td>@Estados.Texto(pg.MetodoPago)</td>
-                                    <td class="num">@(pg.Concepto == Estados.Pago.DevolucionGarantia ? "− " : "")@pg.Monto.Bs()</td>
+                                    <td class="num">@(Estados.Pago.EsSalida(pg.Concepto) ? "− " : "")@pg.Monto.Bs()</td>
                                 </tr>
                             }
                         </tbody>

@@ -56,7 +56,7 @@
                             <span>@a.FechaInicio.Fecha() – @a.FechaFin.Fecha()</span>
                         </span>
                         <span class="fa-total">@a.Total.Bs()</span>
-                        <partial name="_Badge" model="a.Estado" />
+                        <partial name="_Badge" model="a.Estado" />@if (a.ConDeuda && a.Estado == Estados.Alquiler.Finalizado) { <span class="etiqueta-deuda" title="Debe @a.Deuda.Bs()">Con deuda</span> }
                     </a>
                 </li>
             }
