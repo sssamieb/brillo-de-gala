@@ -8,6 +8,7 @@ using TiendaVestidos.Services;
 
 namespace TiendaVestidos.Controllers;
 
+// Páginas generales: Inicio del administrador (/), Hoy (/Home/Mostrador), Ajustes y Reglas de la tienda.
 [Authorize]
 public class HomeController(InicioRepositorio inicio, AlquilerRepositorio alquileres, PagoRepositorio pagos, FotosInicio fotosInicio,
     AlquilerService servicio, ReglasTienda reglas) : BaseController

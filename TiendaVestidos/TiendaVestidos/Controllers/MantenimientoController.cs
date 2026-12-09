@@ -6,6 +6,8 @@ using TiendaVestidos.Services;
 
 namespace TiendaVestidos.Controllers;
 
+// Vestidos en arreglo (/Mantenimiento): lavados, reparaciones y ajustes; iniciar, terminar y reabrir.
+// Las reglas están en MantenimientoService (Services/OperacionesService.cs).
 [Authorize(Roles = Roles.Personal)]
 public class MantenimientoController(MantenimientoRepositorio repo, MantenimientoService servicio, VestidoRepositorio vestidos) : BaseController
 {

@@ -4,6 +4,7 @@ using TiendaVestidos.Models.ViewModels;
 
 namespace TiendaVestidos.Data;
 
+// Consultas de pago, devolucion y mantenimiento (un repositorio por tabla, en este mismo archivo).
 public sealed class PagoRepositorio(Db db)
 {
     private const string Select = """

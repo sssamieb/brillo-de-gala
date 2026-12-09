@@ -4,6 +4,8 @@ using TiendaVestidos.Models.ViewModels;
 
 namespace TiendaVestidos.Data;
 
+// Consultas de las tablas alquiler y detalle_alquiler: listados, ficha, historial y pendientes de devolución.
+// Los métodos que reciben (cn, tx) se usan dentro de las transacciones de AlquilerService.
 public sealed class AlquilerRepositorio(Db db)
 {
     // Cabecera con datos del cliente, del empleado y totales de los detalles no cancelados.

@@ -1,22 +1,6 @@
-/* Brillo de Gala - estilos propios (van encima de Bootstrap 5)
-
-   Cómo está ordenado:
-   1. Letras y colores. Todo el sitio usa variables (--fondo, --primario, --oro...):
-      para cambiar un color se cambia en las variables y no en cada regla.
-   2. Piezas que se usan en todas partes: base, títulos, marco del panel, menú, logo,
-      botones, formularios, tarjetas, tablas, filtros, etiquetas, avisos, pestañas,
-      listas y ventanas.
-   3. Una sección por pantalla: inicio, hoy, vestidos, ficha del vestido, clientes,
-      alquiler, arreglos, reportes, ajustes, usuarios, contraseña, inicio de sesión
-      y portal del cliente.
-   4. Al final, las clases de ayuda (solo-movil, solo-oscuro...) y lo que cambia al imprimir.
-
-   Cada sección tiene todo lo de su componente: lo normal, el modo oscuro
-   ([data-tema="oscuro"] ...) y lo del celular (@media). Si hay que tocar algo,
-   se busca la sección y no hace falta mirar el resto del archivo.
-
-   Tamaños de pantalla (los de Bootstrap): 576, 768 y 992 px.
-   Para encontrar una clase: Ctrl+F con el nombre que aparece en la vista (.cshtml). */
+/* Brillo de Gala - estilos propios (encima de Bootstrap 5).
+   Una sección por componente o pantalla, con su modo oscuro y su versión de celular juntos.
+   Los colores están en las variables de «Colores»; para buscar una clase, Ctrl+F con su nombre. */
 
 
 /* ---------- Letras ----------

@@ -7,6 +7,8 @@ using TiendaVestidos.Services;
 
 namespace TiendaVestidos.Controllers;
 
+// Alquileres (/Alquiler): listado, ficha, nuevo alquiler, entregar, deshacer la entrega y cancelar.
+// Las reglas no están aquí: las aplica AlquilerService (Services/AlquilerService.cs).
 [Authorize(Roles = Roles.Personal)]
 public class AlquilerController(AlquilerRepositorio repo, AlquilerService servicio, ClienteRepositorio clientes,
     EmpleadoRepositorio empleados, VestidoRepositorio vestidos, PagoRepositorio pagos, ReglasTienda reglas) : BaseController

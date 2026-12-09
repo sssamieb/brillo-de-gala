@@ -8,6 +8,8 @@ using TiendaVestidos.Services;
 
 namespace TiendaVestidos.Controllers;
 
+// Vestidos (/Vestido): catálogo con filtros, ficha, registrar, editar, fotos y vestidos libres por fechas.
+// Las consultas están en Data/VestidoRepositorio.cs; la disponibilidad, en Data/Disponibilidad.cs.
 [Authorize(Roles = Roles.Personal)]
 public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio catalogos,
     AlquilerRepositorio alquileres, MantenimientoRepositorio mantenimientos, FotosVestido fotos) : BaseController

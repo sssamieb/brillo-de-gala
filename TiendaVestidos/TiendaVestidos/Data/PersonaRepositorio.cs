@@ -3,6 +3,7 @@ using TiendaVestidos.Models;
 
 namespace TiendaVestidos.Data;
 
+// Consultas de las tablas cliente y empleado (ClienteRepositorio y EmpleadoRepositorio).
 public sealed class ClienteRepositorio(Db db)
 {
     private const string Columnas = "id_cliente, ci, nombres, apellidos, telefono, correo, direccion, fecha_registro, activo";

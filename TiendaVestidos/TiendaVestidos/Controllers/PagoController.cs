@@ -6,6 +6,8 @@ using TiendaVestidos.Services;
 
 namespace TiendaVestidos.Controllers;
 
+// Cobros (/Pago): lista de pagos, registrar un pago y devolver dinero al cliente.
+// Los máximos de cada concepto los controla PagoService (Services/OperacionesService.cs).
 [Authorize(Roles = Roles.Personal)]
 public class PagoController(PagoRepositorio repo, PagoService servicio, AlquilerRepositorio alquileres) : BaseController
 {

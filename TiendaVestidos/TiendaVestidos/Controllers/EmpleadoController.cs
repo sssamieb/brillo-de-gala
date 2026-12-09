@@ -6,6 +6,8 @@ using TiendaVestidos.Models;
 
 namespace TiendaVestidos.Controllers;
 
+// Empleados (/Empleado): registrar, editar, ficha y dar de baja; también darles acceso al sistema.
+// Solo el administrador. Las consultas están en Data/PersonaRepositorio.cs (EmpleadoRepositorio).
 [Authorize(Roles = Roles.Admin)]
 public class EmpleadoController(EmpleadoRepositorio repo, AlquilerRepositorio alquileres, UsuarioRepositorio usuarios) : BaseController
 {

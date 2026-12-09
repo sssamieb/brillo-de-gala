@@ -3,6 +3,7 @@ using TiendaVestidos.Models;
 
 namespace TiendaVestidos.Data;
 
+// Consultas de la tabla vestido: catálogo con filtros, ficha, registrar, editar y estado.
 public sealed class VestidoRepositorio(Db db)
 {
     private const string Select = """

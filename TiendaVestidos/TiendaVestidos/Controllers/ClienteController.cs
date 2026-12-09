@@ -6,6 +6,8 @@ using TiendaVestidos.Models;
 
 namespace TiendaVestidos.Controllers;
 
+// Clientes (/Cliente): listado con búsqueda, ficha en ventana, registrar, editar y eliminar.
+// Las consultas están en Data/PersonaRepositorio.cs (ClienteRepositorio).
 [Authorize(Roles = Roles.Personal)]
 public class ClienteController(ClienteRepositorio repo, AlquilerRepositorio alquileres) : BaseController
 {

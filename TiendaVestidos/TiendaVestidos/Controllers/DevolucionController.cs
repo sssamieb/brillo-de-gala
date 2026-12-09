@@ -6,6 +6,8 @@ using TiendaVestidos.Services;
 
 namespace TiendaVestidos.Controllers;
 
+// Devoluciones (/Devolucion): lista y registro de la devolución de cada vestido entregado.
+// Las reglas (multas, estados, lavado automático) están en DevolucionService (Services/OperacionesService.cs).
 [Authorize(Roles = Roles.Personal)]
 public class DevolucionController(DevolucionRepositorio repo, DevolucionService servicio, AlquilerRepositorio alquileres, ReglasTienda reglas) : BaseController
 {
