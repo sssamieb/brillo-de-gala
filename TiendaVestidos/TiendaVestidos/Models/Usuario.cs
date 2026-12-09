@@ -29,6 +29,29 @@ public static class Sesion
     public const string IdCliente = "id_cliente";
     public const string Persona = "persona";
     public const string Detalle = "detalle";
+    public const string Sello = "sello";              // cambia si cambian la contraseña, el rol o la persona de la cuenta
+    public const string DebeCambiar = "debe_cambiar"; // marca en HttpContext.Items: contraseña temporal pendiente
+
+    // ¿El pedido va a una página del sistema (un controlador) y no a un archivo?
+    public static bool EsPagina(Microsoft.AspNetCore.Http.HttpContext http) =>
+        http.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>() is not null;
+
+    // La sesión se arma siempre igual: al ingresar y cuando se refrescan los datos de la persona.
+    public static ClaimsPrincipal Crear(Usuario u, string esquema)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, u.IdUsuario.ToString()),
+            new(ClaimTypes.Name, u.NombreUsuario),
+            new(ClaimTypes.Role, u.Rol),
+            new(Persona, u.Persona),
+            new(Detalle, u.Detalle ?? ""),
+            new(Sello, u.Sello),
+        };
+        if (u.IdEmpleado is int e) claims.Add(new(IdEmpleado, e.ToString()));
+        if (u.IdCliente is int c) claims.Add(new(IdCliente, c.ToString()));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, esquema));
+    }
 
     public static int? Entero(this ClaimsPrincipal u, string tipo) =>
         int.TryParse(u.FindFirstValue(tipo), out var n) ? n : null;
@@ -57,6 +80,7 @@ public class Usuario
 
     public string Persona { get; set; } = "";
     public string? Detalle { get; set; }   // cargo del empleado o CI del cliente
+    public string Sello { get; set; } = "";  // huella de la contraseña, el rol y la persona (no es la contraseña)
 }
 
 public class InicioSesion

@@ -14,7 +14,8 @@ public sealed class AlquilerService(Db db, ReglasTienda reglas)
     // Se cobra por día: el precio del vestido es por día y el detalle guarda el total (precio por día × días).
     // esAdmin: solo el administrador cambia el precio o la garantía; el empleado puede descontar hasta el
     // porcentaje de Ajustes › Reglas de la tienda.
-    public async Task<Resultado> RegistrarAsync(AlquilerNuevo vm, bool esAdmin)
+    // reservasWebMaximas: solo para las reservas del portal (cuántas puede tener el cliente a la vez).
+    public async Task<Resultado> RegistrarAsync(AlquilerNuevo vm, bool esAdmin, int? reservasWebMaximas = null)
     {
         var errores = ValidarFormulario(vm);
         var r = reglas.Actuales;
@@ -23,9 +24,17 @@ public sealed class AlquilerService(Db db, ReglasTienda reglas)
         await using var cn = await db.AbrirAsync();
         await using var tx = await cn.BeginTransactionAsync();
 
-        // Cliente y empleado deben existir y estar activos.
-        var clienteActivo = await Db.EscalarAsync<bool?>(cn, tx, "SELECT activo FROM cliente WHERE id_cliente = @id", ("id", vm.IdCliente));
+        // Cliente y empleado deben existir y estar activos. La fila del cliente queda bloqueada:
+        // si manda dos reservas a la vez, la segunda espera a la primera y cuenta bien cuántas tiene.
+        var clienteActivo = await Db.EscalarAsync<bool?>(cn, tx, "SELECT activo FROM cliente WHERE id_cliente = @id FOR UPDATE", ("id", vm.IdCliente));
         if (clienteActivo != true) errores.Add("El cliente elegido no existe o está inactivo.");
+        if (reservasWebMaximas is int maximo && clienteActivo == true)
+        {
+            var tiene = await Db.EscalarAsync<int>(cn, tx,
+                "SELECT COUNT(*)::int FROM alquiler WHERE id_cliente = @c AND estado = 'RESERVADO'", ("c", vm.IdCliente));
+            if (tiene >= maximo)
+                return Resultado.Error($"Ya tiene {tiene} {(tiene == 1 ? "reserva" : "reservas")} sin retirar; por internet se pueden tener hasta {maximo} a la vez.");
+        }
         var empleadoActivo = await Db.EscalarAsync<bool?>(cn, tx, "SELECT activo FROM empleado WHERE id_empleado = @id", ("id", vm.IdEmpleado));
         if (empleadoActivo != true) errores.Add("El empleado elegido no existe o está inactivo.");
 
@@ -96,6 +105,10 @@ public sealed class AlquilerService(Db db, ReglasTienda reglas)
                 errores.Add($"{fila}: la fecha de fin no puede ser anterior a la fecha de inicio.");
             if (d.FechaInicio < Hoy)
                 errores.Add($"{fila}: no se puede reservar en fechas pasadas (inicio {F(d.FechaInicio.Value)}).");
+            if (d.FechaInicio > Hoy.AddYears(1))
+                errores.Add($"{fila}: se reserva con hasta un año de anticipación.");
+            if (d.FechaFin >= d.FechaInicio && DetalleAlquiler.DiasDeAlquiler(d.FechaInicio.Value, d.FechaFin.Value) > Fechas.DiasMaximos)
+                errores.Add($"{fila}: un vestido se alquila por {Fechas.DiasMaximos} días como máximo.");
             if (d.Descuento < 0)
                 errores.Add($"{fila}: el descuento no puede ser negativo.");
             if (d.PrecioAlquiler is decimal p && Decimal.Round(p, 2) != p || Decimal.Round(d.Descuento, 2) != d.Descuento
@@ -170,6 +183,10 @@ public sealed class AlquilerService(Db db, ReglasTienda reglas)
             "SELECT MIN(fecha_inicio) FROM detalle_alquiler WHERE id_alquiler = @id AND estado = 'RESERVADO'", ("id", id));
         if (inicio is DateOnly ini && ini > Hoy.AddDays(1))
             errores.Add($"Todavía no se puede entregar: el alquiler empieza el {F(ini)}. Se entrega desde el día anterior ({F(ini.AddDays(-1))}).");
+        var fin = await Db.EscalarAsync<DateOnly?>(cn, tx,
+            "SELECT MAX(fecha_fin) FROM detalle_alquiler WHERE id_alquiler = @id AND estado = 'RESERVADO'", ("id", id));
+        if (fin is DateOnly fn && fn < Hoy && !forzar)
+            errores.Add($"Las fechas de este alquiler ya pasaron (terminaba el {F(fn)}). Cancele la reserva y registre una nueva con las fechas de ahora.");
 
         var cuenta = (await AlquilerRepositorio.ResumenAsync(cn, tx, id))!;
         var aviso = "";
@@ -213,13 +230,15 @@ public sealed class AlquilerService(Db db, ReglasTienda reglas)
     }
 
     // RESERVADO -> CANCELADO. Un alquiler ya entregado no se cancela: se registra la devolución.
-    public async Task<Resultado> CancelarAsync(int id)
+    public async Task<Resultado> CancelarAsync(int id, bool soloSinPagos = false)
     {
         await using var cn = await db.AbrirAsync();
         await using var tx = await cn.BeginTransactionAsync();
 
         var estado = await AlquilerRepositorio.EstadoBloqueadoAsync(cn, tx, id);
         if (estado is null) return Resultado.Error("El alquiler no existe.");
+        if (soloSinPagos && await Db.EscalarAsync<bool>(cn, tx, "SELECT EXISTS (SELECT 1 FROM pago WHERE id_alquiler = @id)", ("id", id)))
+            return Resultado.Error("Esta reserva ya tiene pagos: para cancelarla, llame a la tienda.");
         if (estado != Estados.Alquiler.Reservado)
             return Resultado.Error($"Este alquiler no se puede cancelar porque está {Estados.Texto(estado).ToLower()}. Si los vestidos ya salieron, registre la devolución.");
 
@@ -252,6 +271,8 @@ public sealed class AlquilerService(Db db, ReglasTienda reglas)
             """, r => r.Valor<int>("id_alquiler"), ("nota", Estados.Alquiler.NotaReservaWeb), ("horas", horas));
         foreach (var id in vencidas)
         {
+            // Ya con la fila bloqueada se mira otra vez: pudo entrar un anticipo mientras se esperaba.
+            if (await Db.EscalarAsync<bool>(cn, tx, "SELECT EXISTS (SELECT 1 FROM pago WHERE id_alquiler = @id)", ("id", id))) continue;
             await AlquilerRepositorio.CambiarEstadoDetallesAsync(cn, tx, id, Estados.Detalle.Reservado, Estados.Detalle.Cancelado);
             await AlquilerRepositorio.CambiarEstadoAsync(cn, tx, id, Estados.Alquiler.Cancelado);
             await Db.EjecutarAsync(cn, tx, "UPDATE alquiler SET observaciones = observaciones || @mas WHERE id_alquiler = @id",

@@ -120,6 +120,15 @@ public sealed class VestidoRepositorio(Db db)
         WHERE id_vestido = @id
         """, [.. Parametros(v), ("id", v.IdVestido)]);
 
+    // Al reactivar: OPERATIVO, o MANTENIMIENTO si tiene un arreglo abierto.
+    public async Task SincronizarEstadoAsync(int id)
+    {
+        await using var cn = await db.AbrirAsync();
+        await using var tx = await cn.BeginTransactionAsync();
+        await MantenimientoRepositorio.SincronizarEstadoVestidoAsync(cn, tx, id);
+        await tx.CommitAsync();
+    }
+
     // Alquileres y mantenimientos que usan el vestido (si hay, no se puede eliminar).
     public Task<int> ContarReferenciasAsync(int id) => db.EscalarAsync<int>("""
         SELECT ((SELECT COUNT(*) FROM detalle_alquiler WHERE id_vestido = @id)

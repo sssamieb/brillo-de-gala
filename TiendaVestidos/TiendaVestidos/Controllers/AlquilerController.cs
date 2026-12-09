@@ -35,6 +35,7 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
     public async Task<IActionResult> Create(int? idCliente, int? idVestido, DateOnly? inicio, DateOnly? fin)
     {
         var hoy = DateOnly.FromDateTime(DateTime.Today);
+        (inicio, fin) = (Fechas.Acotar(inicio), Fechas.Acotar(fin));
         var desde = inicio is { } i && i >= hoy ? i : hoy.AddDays(1);
         var hasta = fin is { } f && f >= desde ? f : desde.AddDays(1);
         var vm = new AlquilerNuevo { IdCliente = idCliente ?? 0, IdEmpleado = IdEmpleadoSesion };
@@ -72,11 +73,12 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
     {
         // Entregar sin haber cobrado todo: solo el administrador.
         var resultado = await servicio.EntregarAsync(id, forzar && User.EsAdmin());
-        if (resultado.Exito) OfrecerDeshacer(Url.Action(nameof(DeshacerEntrega), new { id }));
+        if (resultado.Exito && User.EsAdmin()) OfrecerDeshacer(Url.Action(nameof(DeshacerEntrega), new { id }));
         return Responder(resultado, id);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    // Deshacer una entrega abre la puerta a cancelar y devolver todo el dinero: solo el administrador.
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> DeshacerEntrega(int id) => Responder(await servicio.DeshacerEntregaAsync(id), id);
 
     [HttpPost, ValidateAntiForgeryToken]

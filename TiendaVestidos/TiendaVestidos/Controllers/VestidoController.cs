@@ -120,6 +120,8 @@ public class VestidoController(VestidoRepositorio repo, CatalogoRepositorio cata
         try
         {
             await repo.ActualizarAsync(vestido);
+            if (actual.Estado == Estados.Vestido.Baja && vestido.Estado == Estados.Vestido.Operativo)
+                await repo.SincronizarEstadoAsync(id);
             if (foto is not null)
             {
                 if (await fotos.GuardarAsync(id, foto) is string errorFoto)

@@ -8,6 +8,7 @@ using Microsoft.Extensions.WebEncoders;
 using Microsoft.AspNetCore.Localization;
 using Npgsql;
 using TiendaVestidos.Data;
+using TiendaVestidos.Models;
 using TiendaVestidos.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -57,7 +58,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         o.ExpireTimeSpan = TimeSpan.FromDays(7);
         o.SlidingExpiration = true;
+        o.EventsType = typeof(ValidarSesion);
     });
+builder.Services.AddScoped<ValidarSesion>();
 builder.Services.AddAuthorization(o =>
     o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
@@ -129,6 +132,18 @@ foreach (var carpeta in new[] { "vestidos", "inicio" })
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
+// Contraseña temporal: hasta cambiarla, cualquier página lleva a «Cambiar contraseña».
+app.Use(async (http, siguiente) =>
+{
+    var ruta = http.Request.Path;
+    if (http.Items.ContainsKey(Sesion.DebeCambiar) && Sesion.EsPagina(http)
+        && !ruta.StartsWithSegments("/Cuenta/Clave") && !ruta.StartsWithSegments("/Cuenta/Salir"))
+    {
+        http.Response.Redirect("/Cuenta/Clave");
+        return;
+    }
+    await siguiente();
+});
 app.UseAuthorization();
 app.MapStaticAssets().AllowAnonymous();
 

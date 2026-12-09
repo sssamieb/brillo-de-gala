@@ -21,6 +21,7 @@ public class ReporteController(VestidoRepositorio vestidos, CatalogoRepositorio 
         ViewBag.Tallas = new SelectList(await catalogos.ListarAsync(TipoCatalogo.Talla), "Id", "Nombre");
         ModelState.Clear();
 
+        (r.Inicio, r.Fin) = (Fechas.Acotar(r.Inicio), Fechas.Acotar(r.Fin));
         // Primera visita: se muestra lo libre de hoy a mañana, para que la página nunca empiece vacía.
         if (r.Inicio is null && r.Fin is null && Request.Query.Count == 0)
         {
@@ -71,8 +72,8 @@ public class ReporteController(VestidoRepositorio vestidos, CatalogoRepositorio 
     public async Task<IActionResult> Ingresos(DateOnly? desde, DateOnly? hasta)
     {
         var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var d = desde ?? new DateOnly(hoy.Year, hoy.Month, 1);
-        var h = hasta ?? d.AddMonths(1).AddDays(-1);
+        var d = Fechas.Acotar(desde) ?? new DateOnly(hoy.Year, hoy.Month, 1);
+        var h = Fechas.Acotar(hasta) ?? d.AddMonths(1).AddDays(-1);
         if (h < d)
         {
             ModelState.AddModelError(string.Empty, "La fecha «hasta» no puede ser anterior a «desde».");

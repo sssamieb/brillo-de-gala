@@ -134,6 +134,10 @@ Flujo: **Navegador → Controller → Service/Repositorio (Data) → PostgreSQL*
 - **Un día libre para lavar** entre dos alquileres del mismo vestido.
 - **Entrega**: desde el día anterior al inicio y con el alquiler pagado y la garantía cobrada. Solo el administrador puede entregar sin cobrar.
 - **Garantía devuelta antes de entregar**: se permite (corrige un cobro equivocado), pero la garantía vuelve a quedar pendiente: hay que cobrarla otra vez (hasta lo exigido menos lo que hay en caja) para entregar.
+- **Deshacer una entrega**: solo el administrador. Una reserva cuyas fechas ya pasaron no se entrega: se cancela y se registra otra con fechas nuevas.
+- **Duración**: un vestido se alquila hasta 60 días y se reserva con hasta un año de anticipación (por internet, hasta 15 días).
+- **Sesión**: en cada página se revisa la cuenta en la base. Si la bloquean, dan de baja a la persona, le cambian el rol o la contraseña, la sesión se cierra en ese momento. Con contraseña temporal, cualquier página lleva a «Cambiar contraseña».
+- **Recuperar contraseña** (CI + teléfono): solo clientes. El personal pide al administrador que se la restablezca. Para crear la cuenta de alguien que ya es cliente de la tienda hay que escribir el teléfono que dejó registrado.
 - **Reservas que nadie retiró**: aparecen en «Hoy» como «No vinieron a retirar», con el botón para cancelarlas.
 - **Cancelar sin llevarse el vestido**: se le devuelve lo pagado y la garantía («Devolver al cliente»).
 - **Al terminar**: la garantía paga lo que se deba (saldo y multas) y se devuelve el resto. Un alquiler FINALIZADO que todavía debe se marca «Con deuda» y aparece en Reportes › Pagos y saldos › Terminados con deuda.

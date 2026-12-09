@@ -17,6 +17,8 @@ public sealed class PagoService(Db db)
         if (Decimal.Round(p.Monto, 2) != p.Monto) errores.Add("El monto admite hasta dos decimales.");
         if (p.MetodoPago != "EFECTIVO" && string.IsNullOrWhiteSpace(p.Referencia))
             errores.Add("Para pagos por QR, transferencia o tarjeta escriba la referencia (número de transacción).");
+        if (string.Equals(p.Referencia?.Trim(), Estados.Pago.PagadoConGarantia, StringComparison.OrdinalIgnoreCase))
+            errores.Add("Esa referencia la usa el sistema para lo que se paga con la garantía. Escriba otra.");
         if (errores.Count > 0) return Resultado.Error(errores);
 
         await using var cn = await db.AbrirAsync();
@@ -50,6 +52,8 @@ public sealed class PagoService(Db db)
                 "No hay garantía cobrada para devolver.",
             Estados.Pago.DevolucionGarantia when p.Monto > r.GarantiaEnCaja =>
                 $"No se puede devolver más de la garantía cobrada que queda ({Bs(r.GarantiaEnCaja)}).",
+            Estados.Pago.DevolucionGarantia when estado == Estados.Alquiler.Finalizado && r.Deuda > 0 && p.Monto > Math.Max(0, r.GarantiaEnCaja - r.Deuda) =>
+                $"El cliente todavía debe {Bs(r.Deuda)}. Use «Devolver al cliente»: primero paga la deuda con la garantía y devuelve el resto.",
             Estados.Pago.DevolucionPago when estado != Estados.Alquiler.Cancelado =>
                 "Lo pagado del alquiler se devuelve solo si la reserva se canceló y no se llevó el vestido.",
             Estados.Pago.DevolucionPago when r.PagadoAlquiler <= 0 =>
@@ -143,6 +147,13 @@ public sealed class DevolucionService(Db db)
         await using var cn = await db.AbrirAsync();
         await using var tx = await cn.BeginTransactionAsync();
 
+        // Primero se bloquea el alquiler: si dos personas reciben a la vez los vestidos del mismo alquiler,
+        // la segunda espera y ve lo que hizo la primera (así el alquiler se finaliza bien).
+        var idAlquiler = await Db.EscalarAsync<int?>(cn, tx, "SELECT id_alquiler FROM detalle_alquiler WHERE id_detalle = @id", ("id", d.IdDetalle));
+        if (idAlquiler is null) return Resultado.Error("El detalle de alquiler no existe.");
+        if (await AlquilerRepositorio.EstadoBloqueadoAsync(cn, tx, idAlquiler.Value) != Estados.Alquiler.Entregado)
+            return Resultado.Error("Solo se reciben vestidos de un alquiler entregado.");
+
         var detalles = await Db.ListarAsync(cn, tx, """
             SELECT d.estado, d.id_alquiler, d.id_vestido, d.fecha_inicio, d.fecha_fin, v.nombre,
                    EXISTS (SELECT 1 FROM devolucion x WHERE x.id_detalle = d.id_detalle) AS tiene_devolucion
@@ -233,6 +244,14 @@ public sealed class MantenimientoService(Db db)
     {
         await using var cn = await db.AbrirAsync();
         await using var tx = await cn.BeginTransactionAsync();
+
+        // Un arreglo no cambia de vestido: al editar se usa el de la base, no el que manda el formulario.
+        if (!nuevo)
+        {
+            var delArreglo = await Db.EscalarAsync<int?>(cn, tx, "SELECT id_vestido FROM mantenimiento WHERE id_mantenimiento = @id", ("id", m.IdMantenimiento));
+            if (delArreglo is null) return Resultado.Error("El mantenimiento no existe.");
+            m.IdVestido = delArreglo.Value;
+        }
 
         var vestidos = await Disponibilidad.BloquearVestidosAsync(cn, tx, [m.IdVestido]);
         if (vestidos.Count == 0) return Resultado.Error("El vestido no existe.");

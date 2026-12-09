@@ -112,6 +112,9 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
             ModelState.AddModelError(nameof(vm.Actual), "La contraseña actual no es correcta.");
             return View(vm);
         }
+        // La contraseña nueva cambia el sello: se renueva esta sesión y las demás (otros aparatos) se cierran.
+        var actual = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (await usuarios.ObtenerAsync(id) is Usuario u) await IniciarAsync(u, actual.Properties?.IsPersistent ?? false);
         Exito("Contraseña cambiada.");
         return User.EsPersonal() ? RedirectToAction("Index", "Perfil") : RedirectToAction("Cuenta", "Portal");
     }
@@ -126,21 +129,8 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
     [AllowAnonymous]
     public IActionResult AccesoDenegado() => View();
 
-    private async Task IniciarAsync(Usuario u, bool recordar)
-    {
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, u.IdUsuario.ToString()),
-            new(ClaimTypes.Name, u.NombreUsuario),
-            new(ClaimTypes.Role, u.Rol),
-            new(Sesion.Persona, u.Persona),
-            new(Sesion.Detalle, u.Detalle ?? ""),
-        };
-        if (u.IdEmpleado is int e) claims.Add(new(Sesion.IdEmpleado, e.ToString()));
-        if (u.IdCliente is int c) claims.Add(new(Sesion.IdCliente, c.ToString()));
-
-        var identidad = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identidad),
+    private Task IniciarAsync(Usuario u, bool recordar) =>
+        HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+            Sesion.Crear(u, CookieAuthenticationDefaults.AuthenticationScheme),
             new AuthenticationProperties { IsPersistent = recordar });
-    }
 }

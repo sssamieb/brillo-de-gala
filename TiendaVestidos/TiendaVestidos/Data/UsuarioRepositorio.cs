@@ -16,7 +16,8 @@ public sealed class UsuarioRepositorio(Db db)
                u.creado, u.ultimo_ingreso,
                COALESCE(e.nombres || ' ' || e.apellidos, c.nombres || ' ' || c.apellidos) AS persona,
                COALESCE(e.cargo, 'CI ' || c.ci) AS detalle,
-               COALESCE(e.activo, c.activo) AS persona_activa
+               COALESCE(e.activo, c.activo) AS persona_activa,
+               md5(u.clave_hash || '|' || u.rol || '|' || COALESCE(u.id_empleado, 0) || '|' || COALESCE(u.id_cliente, 0)) AS sello
         FROM usuario u
         LEFT JOIN empleado e ON e.id_empleado = u.id_empleado
         LEFT JOIN cliente c ON c.id_cliente = u.id_cliente
@@ -37,6 +38,7 @@ public sealed class UsuarioRepositorio(Db db)
         UltimoIngreso = r.Valor<DateTime?>("ultimo_ingreso"),
         Persona = r.Valor<string>("persona"),
         Detalle = r.Valor<string?>("detalle"),
+        Sello = r.Valor<string>("sello"),
     };
 
     // Devuelve el usuario solo si la contraseña coincide con el hash guardado.
@@ -144,11 +146,12 @@ public sealed class UsuarioRepositorio(Db db)
                 return Resultado.Error("Ese nombre de usuario ya está en uso. Elija otro.");
 
             var existente = (await Db.ListarAsync(cn, tx, """
-                SELECT c.id_cliente, c.nombres, c.apellidos, c.activo,
+                SELECT c.id_cliente, c.nombres, c.apellidos, c.activo, regexp_replace(COALESCE(c.telefono, ''), '\D', '', 'g') AS tel,
                        EXISTS (SELECT 1 FROM usuario u WHERE u.id_cliente = c.id_cliente) AS tiene_cuenta
                 FROM cliente c WHERE upper(c.ci) = @ci FOR UPDATE OF c
                 """, x => (Id: x.Valor<int>("id_cliente"), Nombres: x.Valor<string>("nombres"), Apellidos: x.Valor<string>("apellidos"),
-                           Activo: x.Valor<bool>("activo"), TieneCuenta: x.Valor<bool>("tiene_cuenta")), ("ci", ci))).FirstOrDefault();
+                           Activo: x.Valor<bool>("activo"), TieneCuenta: x.Valor<bool>("tiene_cuenta"),
+                           Tel: x.Valor<string>("tel")), ("ci", ci))).FirstOrDefault();
 
             int idCliente;
             if (existente.Id != 0)
@@ -159,6 +162,10 @@ public sealed class UsuarioRepositorio(Db db)
                     return Resultado.Error("Ese carnet está registrado como cliente inactivo. Comuníquese con la tienda.");
                 if (!Igual(existente.Nombres, r.Nombres) || !Igual(existente.Apellidos, r.Apellidos))
                     return Resultado.Error("Ese carnet ya está registrado en la tienda con otro nombre. Revise sus datos o comuníquese con la tienda.");
+                // Para unir la cuenta a un cliente que ya existe, tiene que escribir el teléfono que la tienda tiene registrado.
+                var tel = new string((r.Telefono ?? "").Where(char.IsDigit).ToArray());
+                if (existente.Tel.Length == 0 || tel != existente.Tel)
+                    return Resultado.Error("Ya es cliente de la tienda: para crear su cuenta escriba el teléfono que dejó en la tienda. Si cambió de número, pídalo en el mostrador.");
 
                 idCliente = existente.Id;
                 // Completa el teléfono y el correo solo si la tienda no los tenía.
@@ -257,10 +264,9 @@ public sealed class UsuarioRepositorio(Db db)
         return await db.EjecutarAsync("""
             UPDATE usuario u SET clave_hash = crypt(@nueva, gen_salt('bf', 10)), debe_cambiar = FALSE
             WHERE lower(u.nombre_usuario) = lower(@usuario) AND u.activo
-              AND (EXISTS (SELECT 1 FROM empleado e WHERE e.id_empleado = u.id_empleado AND e.activo
-                           AND trim(e.ci) = @ci AND regexp_replace(COALESCE(e.telefono, ''), '\D', '', 'g') = @tel)
-                OR EXISTS (SELECT 1 FROM cliente c WHERE c.id_cliente = u.id_cliente AND c.activo
-                           AND trim(c.ci) = @ci AND regexp_replace(COALESCE(c.telefono, ''), '\D', '', 'g') = @tel))
+              AND u.rol = 'cliente' AND NOT u.protegido   -- el personal pide «Restablecer» al administrador
+              AND EXISTS (SELECT 1 FROM cliente c WHERE c.id_cliente = u.id_cliente AND c.activo
+                          AND upper(trim(c.ci)) = upper(@ci) AND regexp_replace(COALESCE(c.telefono, ''), '\D', '', 'g') = @tel)
             """, ("nueva", nueva), ("usuario", usuario.Trim()), ("ci", ci.Trim()), ("tel", digitos)) == 1;
     }
 

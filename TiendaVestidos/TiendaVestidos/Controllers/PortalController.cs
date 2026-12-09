@@ -51,10 +51,11 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
         var v = await vestidos.ObtenerAsync(id);
         if (v is null || v.Estado == Estados.Vestido.Baja) return NotFound();
         var hoy = DateOnly.FromDateTime(DateTime.Today);
+        (inicio, fin) = (Fechas.Acotar(inicio), Fechas.Acotar(fin));
         var ini = inicio is DateOnly i && i >= hoy ? i : hoy.AddDays(1);
         var fn = fin is DateOnly f && f >= ini ? f : ini.AddDays(1);
         var libre = (await vestidos.DisponiblesAsync(ini, fn, null, null)).Any(x => x.IdVestido == id);
-        var modelo = new VestidoParaCliente(v, ini, fn, libre, reglas.Actuales, await ProblemaParaReservarAsync(ini));
+        var modelo = new VestidoParaCliente(v, ini, fn, libre, reglas.Actuales, await ProblemaParaReservarAsync(ini, fn));
         return Request.Headers["X-Ficha"] == "1" ? PartialView("_Vestido", modelo) : View("Vestido", modelo);
     }
 
@@ -65,12 +66,12 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
     {
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         var volver = RedirectToAction(nameof(Catalogo), new { Inicio = inicio.ToString("yyyy-MM-dd"), Fin = fin.ToString("yyyy-MM-dd") });
-        if (inicio < hoy || fin < inicio)
+        if (inicio < hoy || fin < inicio || Fechas.Acotar(inicio) is null || Fechas.Acotar(fin) is null)
         {
             Aviso("Revise las fechas: deben ser desde hoy en adelante y «hasta» no puede ser antes de «desde».");
             return volver;
         }
-        if (await ProblemaParaReservarAsync(inicio) is string problema)
+        if (await ProblemaParaReservarAsync(inicio, fin) is string problema)
         {
             Aviso(problema);
             return volver;
@@ -80,7 +81,7 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
             Aviso("Por ahora no se puede reservar por internet. Llame a la tienda, por favor.");
             return volver;
         }
-        var r = await servicio.RegistrarAsync(esAdmin: false, vm: new AlquilerNuevo
+        var r = await servicio.RegistrarAsync(esAdmin: false, reservasWebMaximas: reglas.Actuales.ReservasWebMaximas, vm: new AlquilerNuevo
         {
             IdCliente = IdCliente,
             IdEmpleado = idEmpleado,
@@ -97,11 +98,13 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
     }
 
     // Límites de las reservas por internet (Ajustes › Reglas de la tienda). null = puede reservar.
-    private async Task<string?> ProblemaParaReservarAsync(DateOnly inicio)
+    private async Task<string?> ProblemaParaReservarAsync(DateOnly inicio, DateOnly fin)
     {
         var r = reglas.Actuales;
         if (inicio > DateOnly.FromDateTime(DateTime.Today).AddMonths(r.MesesAnticipacionWeb))
             return $"Por internet se reserva con hasta {r.MesesAnticipacionWeb} {(r.MesesAnticipacionWeb == 1 ? "mes" : "meses")} de anticipación. Para fechas más lejanas, llame a la tienda.";
+        if (fin >= inicio && DetalleAlquiler.DiasDeAlquiler(inicio, fin) > Fechas.DiasMaximosWeb)
+            return $"Por internet se reserva por {Fechas.DiasMaximosWeb} días como máximo. Para más días, llame a la tienda.";
         var tiene = await alquileres.ContarReservasAsync(IdCliente);
         if (tiene >= r.ReservasWebMaximas)
             return $"Ya tiene {tiene} {(tiene == 1 ? "reserva" : "reservas")} sin retirar; por internet se pueden tener hasta {r.ReservasWebMaximas} a la vez. Retire o cancele una para reservar otra.";
@@ -120,7 +123,7 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
             Aviso("Esta reserva ya no se puede cancelar desde aquí. Llame a la tienda, por favor.");
             return RedirectToAction(nameof(Alquiler), new { id });
         }
-        var r = await servicio.CancelarAsync(id);
+        var r = await servicio.CancelarAsync(id, soloSinPagos: true);
         if (r.Exito) Exito("Su reserva quedó cancelada."); else Aviso(string.Join(" ", r.Errores));
         return RedirectToAction(nameof(Alquiler), new { id });
     }
@@ -132,6 +135,7 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
         ModelState.Clear();
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);
+        (r.Inicio, r.Fin) = (Fechas.Acotar(r.Inicio), Fechas.Acotar(r.Fin));
         r.Inicio ??= hoy.AddDays(1);
         r.Fin ??= r.Inicio.Value.AddDays(1);
         if (r.Fin < r.Inicio)
