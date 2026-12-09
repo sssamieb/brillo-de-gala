@@ -8,9 +8,10 @@
     var hoy = DateOnly.FromDateTime(DateTime.Today);
 }
 <div class="modal-body vestido-cliente">
+    @* Dos columnas, como en el panel del personal: la foto grande a la izquierda y los datos a la derecha. *@
     <div class="vc-foto @(tono.Claro ? "clara" : "")" style="--tono: @tono.Hex">
-        @if (foto is not null) { <img src="@foto" alt="Foto de @v.Nombre" /> }
-        else { <span class="vc-sin-foto" aria-hidden="true">@Html.Ico("vestido")</span> }
+        @if (foto is not null) { <a href="@foto" target="_blank" rel="noopener" title="Ver la foto en grande"><img src="@foto" alt="Foto de @v.Nombre" /></a> }
+        else { <span class="vc-sin-foto" aria-hidden="true">@Html.Ico("vestido")<span>Sin foto</span></span> }
     </div>
     <div class="vc-datos">
         @if (ViewData["EnPagina"] is true) { <h1 id="fichaTitulo">@v.Nombre</h1> } else { <h2 id="fichaTitulo">@v.Nombre</h2> }
@@ -47,17 +48,19 @@
         {
             <p class="vc-estado ocupado" role="status">@Html.Ico("circle-alert") No está libre en esas fechas. Pruebe con otras.</p>
         }
+
+        @* El botón va en la columna del detalle, a la derecha y debajo del total, para que quede a mano. *@
+        @if (Model.Libre && Model.Problema is null)
+        {
+            <form class="vc-reservar" asp-action="Reservar" method="post">
+                <input type="hidden" name="idVestido" value="@v.IdVestido" />
+                <input type="hidden" name="inicio" value="@Model.Inicio.Iso()" />
+                <input type="hidden" name="fin" value="@Model.Fin.Iso()" />
+                <button type="submit" class="btn btn-primary">@Html.Ico("calendar-check") Reservar este vestido</button>
+            </form>
+        }
     </div>
 </div>
 <div class="modal-footer vc-pie">
-    <p class="small text-muted mb-0 me-auto">Se cobra por día. Pague el anticipo en la tienda dentro de las @Model.Reglas.HorasParaPagarAnticipo horas o la reserva se cancela sola. Puede cancelarla mientras no haya pagado.</p>
-    @if (Model.Libre && Model.Problema is null)
-    {
-        <form asp-action="Reservar" method="post">
-            <input type="hidden" name="idVestido" value="@v.IdVestido" />
-            <input type="hidden" name="inicio" value="@Model.Inicio.Iso()" />
-            <input type="hidden" name="fin" value="@Model.Fin.Iso()" />
-            <button type="submit" class="btn btn-primary">@Html.Ico("calendar-check") Reservar este vestido</button>
-        </form>
-    }
+    <p class="small text-muted mb-0">Se cobra por día. Pague el anticipo en la tienda dentro de las @Model.Reglas.HorasParaPagarAnticipo horas o la reserva se cancela sola. Puede cancelarla mientras no haya pagado.</p>
 </div>

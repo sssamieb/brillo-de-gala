@@ -1216,6 +1216,30 @@ p, .sub { text-wrap: pretty; }
 .vestido-tarjeta .muestra .etiqueta-estado, .vestido-tarjeta .muestra .color { z-index: 1; }
 .ficha-foto { flex: none; display: block; width: 5.5rem; aspect-ratio: 4 / 5; border-radius: .7rem; overflow: hidden; border: 1px solid var(--linea); }
 .ficha-foto img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+
+/* Ficha del vestido en dos columnas: la foto grande a la izquierda, los datos a la derecha */
+.ficha-vestido { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.8rem; align-items: start; }
+.ficha-vestido-foto { position: sticky; top: 0; }
+.ficha-vestido-foto .ficha-foto { width: 100%; aspect-ratio: 3 / 4; border-radius: 1rem; }
+.ficha-vestido-foto .ficha-foto img { transition: transform .3s ease; }
+.ficha-vestido-foto .ficha-foto:hover img { transform: scale(1.03); }
+.muestra-grande {
+    width: 100%; aspect-ratio: 3 / 4; border-radius: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tono) 82%, #fff), var(--tono)); color: #fff; font-weight: 600;
+}
+.muestra-grande.clara { color: #2b2f3d; }
+.muestra-grande .ico { width: 4.5rem; height: 4.5rem; }
+.ficha-vestido-datos .ficha-cabeza { padding-top: .2rem; }
+/* La ventana se agranda cuando muestra un vestido; la página de detalle también */
+@media (min-width: 768px) {
+    .modal-dialog:has(.ficha-vestido) { --bs-modal-width: min(1100px, calc(100vw - 3rem)); }
+}
+.ficha-pagina:has(.ficha-vestido) { max-width: 72rem; }
+@media (max-width: 767.98px) {
+    .ficha-vestido { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    .ficha-vestido-foto { position: static; max-width: 20rem; width: 100%; margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ficha-vestido-foto .ficha-foto img { transition: none; } }
 .proximo .vestido-muestra.con-foto { object-fit: cover; object-position: center top; padding: 0; }
 .foto-vestido { border: 0; padding: 0; margin: 0; min-width: 0; }
 .foto-vestido legend { float: none; font-size: inherit; }
@@ -1296,10 +1320,24 @@ p, .sub { text-wrap: pretty; }
 .recorte-controles .form-range:focus::-webkit-slider-thumb { box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--oro-medio) 45%, transparent); }
 
 /* ===== Ficha del vestido para el cliente (portal) ===== */
-.vestido-cliente { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.5rem; padding: 1.5rem; }
-.vc-foto { aspect-ratio: 4 / 5; border-radius: .75rem; overflow: hidden; background: var(--tono, var(--fondo)); display: grid; place-items: center; }
-.vc-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.vc-sin-foto .ico { width: 3.5rem; height: 3.5rem; color: #fff; opacity: .85; }
+.vestido-cliente { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.8rem; padding: 1.6rem; align-items: start; }
+.vc-foto { position: sticky; top: 0; aspect-ratio: 3 / 4; border-radius: 1rem; overflow: hidden; border: 1px solid var(--linea); background: var(--tono, var(--fondo)); display: grid; place-items: center; }
+.vc-foto a { display: block; width: 100%; height: 100%; }
+.vc-foto img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; transition: transform .3s ease; }
+.vc-foto a:hover img { transform: scale(1.03); }
+.vc-sin-foto { display: flex; flex-direction: column; align-items: center; gap: .6rem; color: #fff; font-weight: 600; }
+.vc-foto.clara .vc-sin-foto { color: var(--primario); }
+.vc-sin-foto .ico { width: 4.5rem; height: 4.5rem; color: #fff; opacity: .85; }
+/* La ventana del catálogo se agranda como la del panel del personal */
+@media (min-width: 768px) {
+    .modal-dialog:has(.vestido-cliente) { --bs-modal-width: min(1100px, calc(100vw - 3rem)); }
+}
+.vc-pagina:has(.vestido-cliente) { max-width: 72rem; }
+@media (max-width: 767.98px) {
+    .vestido-cliente { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    .vc-foto { position: static; max-width: 20rem; width: 100%; margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .vc-foto img { transition: none; } }
 .vc-foto.clara .vc-sin-foto .ico { color: var(--primario); }
 .vc-datos h1, .vc-datos h2 { font-size: 1.6rem; margin: 0 2rem .25rem 0; }
 .vc-detalle { color: var(--gris); margin-bottom: .75rem; }
@@ -1315,12 +1353,13 @@ p, .sub { text-wrap: pretty; }
 .vc-estado.libre { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .vc-estado.ocupado { background: color-mix(in srgb, #c2410c 12%, transparent); color: #b45309; }
 .vc-pie { gap: .75rem; }
+.vc-reservar { display: flex; justify-content: flex-end; margin-top: 1rem; }
 .vc-pagina .modal-body { padding: 1.75rem; }
 @media (max-width: 575.98px) {
     .vestido-cliente { grid-template-columns: 1fr; padding: 1.25rem; }
     .vc-foto { max-width: 14rem; }
     .vc-pie { flex-direction: column; align-items: stretch; }
-    .vc-pie form .btn { width: 100%; }
+    .vc-pie form .btn, .vc-reservar .btn { width: 100%; }
 }
 
 /* ===== Historial de alquileres del cliente ===== */
