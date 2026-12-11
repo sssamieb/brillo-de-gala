@@ -56,8 +56,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
         o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        o.ExpireTimeSpan = TimeSpan.FromDays(7);
-        o.SlidingExpiration = true;
+        // Sesión solo de navegador (al cerrarlo o abrir otro hay que volver a entrar)
+        // y que se cierra tras 3 minutos sin hacer nada. ValidarSesion vuelve a contar los 3 minutos en cada página
+        // y cierra las sesiones de un arranque anterior de la aplicación.
+        o.ExpireTimeSpan = Sesion.Inactividad;
+        o.SlidingExpiration = false;
         o.EventsType = typeof(ValidarSesion);
     });
 builder.Services.AddScoped<ValidarSesion>();
@@ -145,6 +148,18 @@ app.Use(async (http, siguiente) =>
     await siguiente();
 });
 app.UseAuthorization();
+// Las páginas con sesión no se guardan en caché: tras salir, «Atrás» no muestra datos y lleva al login.
+app.Use(async (ctx, next) =>
+{
+    if (ctx.User.Identity?.IsAuthenticated == true)
+        ctx.Response.OnStarting(() =>
+        {
+            if (!ctx.Response.Headers.ContainsKey("Cache-Control"))
+                ctx.Response.Headers.CacheControl = "no-store, no-cache";
+            return Task.CompletedTask;
+        });
+    await next();
+});
 app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(

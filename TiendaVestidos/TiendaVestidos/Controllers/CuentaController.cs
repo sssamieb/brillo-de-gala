@@ -13,9 +13,10 @@ namespace TiendaVestidos.Controllers;
 public class CuentaController(UsuarioRepositorio usuarios) : BaseController
 {
     [AllowAnonymous]
-    public IActionResult Login(string? returnUrl)
+    public IActionResult Login(string? returnUrl, bool inactividad = false)
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
+        if (inactividad) Aviso("Su sesión se cerró porque pasaron 3 minutos sin actividad. Vuelva a entrar.");
         return View(new InicioSesion { ReturnUrl = returnUrl });
     }
 
@@ -39,7 +40,7 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
             return View(vm);
         }
 
-        await IniciarAsync(u, vm.Recordar);
+        await IniciarAsync(u);
         await usuarios.RegistrarIngresoAsync(u.IdUsuario);
 
         if (u.DebeCambiar)
@@ -75,7 +76,7 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
         }
 
         var u = await usuarios.ObtenerAsync(resultado.Id);
-        await IniciarAsync(u!, recordar: false);
+        await IniciarAsync(u!);
         await usuarios.RegistrarIngresoAsync(u!.IdUsuario);
         Exito(resultado.Mensaje);
         return RedirectToAction("Index", "Portal");
@@ -113,8 +114,7 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
             return View(vm);
         }
         // La contraseña nueva cambia el sello: se renueva esta sesión y las demás (otros aparatos) se cierran.
-        var actual = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        if (await usuarios.ObtenerAsync(id) is Usuario u) await IniciarAsync(u, actual.Properties?.IsPersistent ?? false);
+        if (await usuarios.ObtenerAsync(id) is Usuario u) await IniciarAsync(u);
         Exito("Contraseña cambiada.");
         return User.EsPersonal() ? RedirectToAction("Index", "Perfil") : RedirectToAction("Cuenta", "Portal");
     }
@@ -129,8 +129,9 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
     [AllowAnonymous]
     public IActionResult AccesoDenegado() => View();
 
-    private Task IniciarAsync(Usuario u, bool recordar) =>
+    // La cookie nunca es persistente: se borra al cerrar el navegador.
+    private Task IniciarAsync(Usuario u) =>
         HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             Sesion.Crear(u, CookieAuthenticationDefaults.AuthenticationScheme),
-            new AuthenticationProperties { IsPersistent = recordar });
+            new AuthenticationProperties { IsPersistent = false });
 }
