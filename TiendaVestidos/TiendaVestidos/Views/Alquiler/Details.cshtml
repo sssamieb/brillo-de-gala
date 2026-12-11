@@ -49,8 +49,19 @@
         {
             <a class="btn btn-outline-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler">+ Registrar pago</a>
         }
+        @* Comprobante en PDF: dos hojas, una para el cliente y otra para la tienda. *@
+        <a class="btn btn-outline-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" data-imprimir-pdf>@Html.Ico("printer") Imprimir comprobante</a>
+        <a class="btn btn-outline-secondary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-descargar="true">@Html.Ico("download") Descargar</a>
     </div>
 </div>
+@if (TempData["ComprobanteNuevo"] is true)
+{
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="note">
+        @Html.Ico("file-text")
+        <span class="me-auto">Alquiler registrado. Imprima el comprobante: sale una hoja para el cliente y otra para la tienda.</span>
+        <a class="btn btn-sm btn-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" data-imprimir-pdf>@Html.Ico("printer") Imprimir comprobante</a>
+    </div>
+}
 
 <div class="row g-3">
     <div class="col-lg">

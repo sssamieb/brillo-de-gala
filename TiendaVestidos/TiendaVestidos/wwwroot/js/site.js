@@ -510,4 +510,30 @@
             if (!guardado) aplicar(m.matches ? "oscuro" : "claro");
         });
     }
+
+    // Imprimir un PDF (el comprobante del alquiler) sin salir de la página: se carga en un marco escondido
+    // y se abre la ventana de impresión. Si el navegador no lo deja (algunos celulares), se abre el PDF en otra pestaña.
+    document.addEventListener("click", function (e) {
+        var enlace = e.target.closest("[data-imprimir-pdf]");
+        if (!enlace || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        if (/Android|iPhone|iPad/i.test(navigator.userAgent)) { window.open(enlace.href, "_blank"); return; }
+        var anterior = document.getElementById("marcoImprimir");
+        if (anterior) anterior.remove();
+        var marco = document.createElement("iframe");
+        marco.id = "marcoImprimir";
+        marco.title = "Comprobante para imprimir";
+        marco.setAttribute("aria-hidden", "true");
+        marco.tabIndex = -1;
+        marco.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;";
+        marco.onload = function () {
+            // El visor de PDF del navegador tarda un poco en estar listo después de cargar.
+            setTimeout(function () {
+                try { marco.contentWindow.focus(); marco.contentWindow.print(); }
+                catch (_) { window.open(enlace.href, "_blank"); }
+            }, 500);
+        };
+        marco.src = enlace.href;
+        document.body.appendChild(marco);
+    });
 })();

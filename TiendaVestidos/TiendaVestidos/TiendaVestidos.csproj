@@ -9,6 +9,12 @@
 
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Logo del comprobante en PDF (Services/ComprobanteAlquiler.cs) -->
+    <EmbeddedResource Include="wwwroot\img\logo.svg" LogicalName="logo.svg" />
   </ItemGroup>
 
 </Project>

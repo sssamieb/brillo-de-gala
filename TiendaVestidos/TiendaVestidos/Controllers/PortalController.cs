@@ -44,6 +44,17 @@ public class PortalController(AlquilerRepositorio alquileres, PagoRepositorio pa
         return View(a);
     }
 
+    // Comprobante del alquiler en PDF: el cliente solo baja la copia del cliente de sus propios alquileres.
+    public async Task<IActionResult> Comprobante(int id, bool descargar = false)
+    {
+        var a = await alquileres.ObtenerAsync(id);
+        if (a is null || a.IdCliente != IdCliente) return NotFound();
+        const string copia = TiendaVestidos.Services.ComprobanteAlquiler.CopiaCliente;
+        var pdf = TiendaVestidos.Services.ComprobanteAlquiler.Generar(a, await alquileres.ResumenAsync(id) ?? new ResumenCuenta(),
+            await pagos.ListarAsync(id, null, null), reglas.Actuales, [copia]);
+        return Pdf(pdf, TiendaVestidos.Services.ComprobanteAlquiler.NombreArchivo(id, copia), descargar);
+    }
+
     // Ficha del vestido para el cliente (en una ventana desde el catálogo): fotos, precio y, si está libre
     // en las fechas elegidas, el botón para reservarlo.
     public async Task<IActionResult> Vestido(int id, DateOnly? inicio, DateOnly? fin)

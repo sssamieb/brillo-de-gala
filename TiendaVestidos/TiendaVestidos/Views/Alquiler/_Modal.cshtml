@@ -118,5 +118,6 @@
     {
         <a class="btn btn-outline-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler">@Html.Ico("banknote") Cobrar</a>
     }
+    <a class="btn btn-outline-primary" asp-controller="Alquiler" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" data-imprimir-pdf>@Html.Ico("printer") Imprimir comprobante</a>
     <a class="btn btn-outline-secondary ms-auto" asp-controller="Alquiler" asp-action="Details" asp-route-id="@Model.IdAlquiler">Ver todo el detalle</a>
 </div>
