@@ -49,8 +49,36 @@
         {
             <a class="btn btn-outline-primary" asp-controller="Pago" asp-action="Create" asp-route-idAlquiler="@Model.IdAlquiler">+ Registrar pago</a>
         }
+        @* Comprobante en PDF: dos hojas (cliente y tienda) o una sola copia. *@
+        <div class="dropdown">
+            <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">@Html.Ico("file-text") Comprobante</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><h6 class="dropdown-header">Las dos copias (cliente y tienda)</h6></li>
+                <li><a class="dropdown-item" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" data-imprimir-pdf>@Html.Ico("printer") Imprimir</a></li>
+                <li><a class="dropdown-item" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-descargar="true">@Html.Ico("download") Descargar PDF</a></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><h6 class="dropdown-header">Copia del cliente</h6></li>
+                <li><a class="dropdown-item" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-copia="cliente" data-imprimir-pdf>@Html.Ico("printer") Imprimir</a></li>
+                <li><a class="dropdown-item" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-copia="cliente" asp-route-descargar="true">@Html.Ico("download") Descargar PDF</a></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><h6 class="dropdown-header">Copia de la tienda</h6></li>
+                <li><a class="dropdown-item" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-copia="tienda" data-imprimir-pdf>@Html.Ico("printer") Imprimir</a></li>
+                <li><a class="dropdown-item" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-copia="tienda" asp-route-descargar="true">@Html.Ico("download") Descargar PDF</a></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><a class="dropdown-item" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" target="_blank">@Html.Ico("eye") Ver en otra pestaña</a></li>
+            </ul>
+        </div>
     </div>
 </div>
+@if (TempData["ComprobanteNuevo"] is true)
+{
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="note">
+        @Html.Ico("file-text")
+        <span class="me-auto">Alquiler registrado. Imprima el comprobante: una hoja para el cliente y otra para la tienda.</span>
+        <a class="btn btn-sm btn-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" data-imprimir-pdf>@Html.Ico("printer") Imprimir comprobante</a>
+        <a class="btn btn-sm btn-outline-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-descargar="true">@Html.Ico("download") Descargar PDF</a>
+    </div>
+}
 
 <div class="row g-3">
     <div class="col-lg">

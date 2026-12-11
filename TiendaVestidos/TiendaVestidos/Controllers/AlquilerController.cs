@@ -67,7 +67,18 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
             return await FormularioAsync(vm);
         }
         Exito(resultado.Mensaje);
+        TempData["ComprobanteNuevo"] = true;   // la ficha ofrece enseguida imprimir o descargar el comprobante
         return RedirectToAction(nameof(Details), new { id = resultado.Id });
+    }
+
+    // Comprobante en PDF. copia: «cliente», «tienda» o nada (las dos hojas, una para cada uno).
+    public async Task<IActionResult> Comprobante(int id, string? copia, bool descargar = false)
+    {
+        var alquiler = await repo.ObtenerAsync(id);
+        if (alquiler is null) return NotFound();
+        var pdf = ComprobanteAlquiler.Generar(alquiler, await repo.ResumenAsync(id) ?? new ResumenCuenta(),
+            await pagos.ListarAsync(id, null, null), reglas.Actuales, ComprobanteAlquiler.Copias(copia));
+        return Pdf(pdf, ComprobanteAlquiler.NombreArchivo(id, copia), descargar);
     }
 
     [HttpPost, ValidateAntiForgeryToken]

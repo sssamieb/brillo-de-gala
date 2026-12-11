@@ -13,12 +13,16 @@
         <h1>Alquiler N.º @Model.IdAlquiler <partial name="_Badge" model="Model.Estado" /></h1>
         <p class="sub">Registrado el @Model.FechaRegistro.Fecha() · @(porPortal ? "lo reservó usted desde aquí" : "atendió " + Model.Empleado)</p>
     </div>
-    @if (cancelable)
-    {
-        <form asp-action="Cancelar" asp-route-id="@Model.IdAlquiler" method="post" onsubmit="return confirm('¿Cancelar esta reserva? El vestido queda libre para otras personas.');">
-            <button type="submit" class="btn btn-outline-danger">@Html.Ico("x") Cancelar mi reserva</button>
-        </form>
-    }
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" data-imprimir-pdf>@Html.Ico("printer") Imprimir comprobante</a>
+        <a class="btn btn-outline-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-descargar="true">@Html.Ico("download") Descargar PDF</a>
+        @if (cancelable)
+        {
+            <form asp-action="Cancelar" asp-route-id="@Model.IdAlquiler" method="post" onsubmit="return confirm('¿Cancelar esta reserva? El vestido queda libre para otras personas.');">
+                <button type="submit" class="btn btn-outline-danger">@Html.Ico("x") Cancelar mi reserva</button>
+            </form>
+        }
+    </div>
 </div>
 @if (Model.Estado == Estados.Alquiler.Reservado)
 {

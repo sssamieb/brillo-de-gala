@@ -13,6 +13,9 @@ using TiendaVestidos.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// QuestPDF (comprobantes de alquiler en PDF): licencia gratuita Community.
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 // Cadena de conexión: servidor, base y usuario están en appsettings.json;
 // la contraseña va en los secretos de usuario (no se publica en el código)
 var cadena = builder.Configuration.GetConnectionString("TiendaVestidos")
