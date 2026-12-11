@@ -54,7 +54,7 @@ public class Vestido
     public DateOnly? OcupadoHasta { get; set; }      // alquilado o reservado para hoy, hasta esa fecha
     public bool EnArregloHoy { get; set; }
     public DateOnly? ArregloHasta { get; set; }      // null = arreglo sin fecha de fin
-    public DateOnly? ProximaReserva { get; set; }
+    public DateOnly? ProximaReserva { get; set; }    // la próxima reserva que todavía no empezó
 
     // Lo que ve el personal en la tarjeta: dónde está el vestido hoy, en palabras simples.
     public (string Texto, string Tono) EstadoHoy
@@ -72,6 +72,10 @@ public class Vestido
                     { } fin => ($"En arreglo hasta el {fin:dd/MM}", "warning"),
                     _ => ("En arreglo", "warning"),
                 };
+            // Si la próxima reserva empieza mañana, hoy no se puede alquilar: no quedaría el día para lavarlo
+            // (la misma regla de Data/Disponibilidad.cs).
+            if (ProximaReserva is { } reserva && reserva.DayNumber - hoy.DayNumber <= Data.Disponibilidad.DiasParaLavar)
+                return ("Reservado desde mañana", "info");
             return ("Libre hoy", "success");
         }
     }
