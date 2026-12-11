@@ -16,9 +16,14 @@ public class CuentaController(UsuarioRepositorio usuarios) : BaseController
     public IActionResult Login(string? returnUrl, bool inactividad = false)
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
-        if (inactividad) Aviso("Su sesión se cerró porque pasaron 3 minutos sin actividad. Vuelva a entrar.");
+        if (inactividad) Aviso($"Su sesión se cerró porque pasaron {Sesion.Inactividad.TotalMinutes:0} minutos sin actividad. Vuelva a entrar.");
         return View(new InicioSesion { ReturnUrl = returnUrl });
     }
+
+    // «Sigo aquí»: la página lo llama mientras la persona escribe o hace clic, para que la sesión
+    // no se cierre en medio de un formulario. No hace nada más: ValidarSesion ya vuelve a contar los minutos.
+    // Si la sesión ya se cerró, la política por defecto redirige al login (la página lo detecta y va al login).
+    public IActionResult SigoAqui() => NoContent();
 
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("ingreso")]
     public async Task<IActionResult> Login(InicioSesion vm)
