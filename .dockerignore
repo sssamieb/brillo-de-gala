@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/App_Data/
+postsql.txt
+*.zip
+*.docx
+*.pdf
