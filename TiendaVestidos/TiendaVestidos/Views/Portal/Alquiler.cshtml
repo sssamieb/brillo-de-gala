@@ -15,7 +15,7 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" data-imprimir-pdf>@Html.Ico("printer") Imprimir comprobante</a>
-        <a class="btn btn-outline-primary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-descargar="true">@Html.Ico("download") Descargar PDF</a>
+        <a class="btn btn-outline-secondary" asp-action="Comprobante" asp-route-id="@Model.IdAlquiler" asp-route-descargar="true">@Html.Ico("download") Descargar</a>
         @if (cancelable)
         {
             <form asp-action="Cancelar" asp-route-id="@Model.IdAlquiler" method="post" onsubmit="return confirm('¿Cancelar esta reserva? El vestido queda libre para otras personas.');">

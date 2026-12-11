@@ -71,14 +71,15 @@ public class AlquilerController(AlquilerRepositorio repo, AlquilerService servic
         return RedirectToAction(nameof(Details), new { id = resultado.Id });
     }
 
-    // Comprobante en PDF. copia: «cliente», «tienda» o nada (las dos hojas, una para cada uno).
-    public async Task<IActionResult> Comprobante(int id, string? copia, bool descargar = false)
+    // Comprobante en PDF: dos hojas, una para el cliente y otra para la tienda.
+    // descargar=true lo baja como archivo; si no, se abre en el navegador para imprimirlo.
+    public async Task<IActionResult> Comprobante(int id, bool descargar = false)
     {
         var alquiler = await repo.ObtenerAsync(id);
         if (alquiler is null) return NotFound();
         var pdf = ComprobanteAlquiler.Generar(alquiler, await repo.ResumenAsync(id) ?? new ResumenCuenta(),
-            await pagos.ListarAsync(id, null, null), reglas.Actuales, ComprobanteAlquiler.Copias(copia));
-        return Pdf(pdf, ComprobanteAlquiler.NombreArchivo(id, copia), descargar);
+            await pagos.ListarAsync(id, null, null), reglas.Actuales, ComprobanteAlquiler.AmbasCopias);
+        return Pdf(pdf, ComprobanteAlquiler.NombreArchivo(id, null), descargar);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
