@@ -47,11 +47,18 @@ public static class Sesion
             new(Persona, u.Persona),
             new(Detalle, u.Detalle ?? ""),
             new(Sello, u.Sello),
+            new(Arranque, ArranqueActual),
         };
         if (u.IdEmpleado is int e) claims.Add(new(IdEmpleado, e.ToString()));
         if (u.IdCliente is int c) claims.Add(new(IdCliente, c.ToString()));
         return new ClaimsPrincipal(new ClaimsIdentity(claims, esquema));
     }
+
+    // Marca del arranque de la aplicación: una sesión de un arranque anterior ya no vale.
+    public const string Arranque = "arranque";
+    public static readonly string ArranqueActual = Guid.NewGuid().ToString("N");
+    // Si el usuario no hace nada durante este tiempo, la sesión se cierra y vuelve al login.
+    public static readonly TimeSpan Inactividad = TimeSpan.FromMinutes(3);
 
     public static int? Entero(this ClaimsPrincipal u, string tipo) =>
         int.TryParse(u.FindFirstValue(tipo), out var n) ? n : null;
@@ -94,7 +101,6 @@ public class InicioSesion
     [DataType(DataType.Password)]
     public string Clave { get; set; } = "";
 
-    public bool Recordar { get; set; } = true;
     public string? ReturnUrl { get; set; }
 }
 
