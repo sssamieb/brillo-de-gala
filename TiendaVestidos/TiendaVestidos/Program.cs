@@ -14,7 +14,7 @@ using TiendaVestidos.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Cadena de conexión: servidor, base y usuario están en appsettings.json;
-// la contraseña va en los secretos de usuario (no se publica en el código). Ver README.
+// la contraseña va en los secretos de usuario (no se publica en el código)
 var cadena = builder.Configuration.GetConnectionString("TiendaVestidos")
     ?? throw new InvalidOperationException("Falta la cadena de conexión «TiendaVestidos» en appsettings.json.");
 
